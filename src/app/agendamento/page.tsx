@@ -1,0 +1,478 @@
+"use client";
+
+import { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Calendar,
+  Scissors,
+  User,
+  Clock,
+  ChevronLeft,
+  CheckCircle,
+  Sparkles,
+  MessageSquare,
+} from "lucide-react";
+import { services, barbers, generateTimeSlots, createAppointment } from "@/lib/store";
+import ServiceCard from "@/components/ServiceCard";
+import BarberCard from "@/components/BarberCard";
+import ScheduleCalendar from "@/components/ScheduleCalendar";
+import TimeSlotPicker from "@/components/TimeSlotPicker";
+import type { Service, Barber } from "@/types";
+
+type Step = "service" | "barber" | "date" | "time" | "info" | "confirm";
+
+const stepConfig: { key: Step; label: string; icon: any }[] = [
+  { key: "service", label: "Serviço", icon: Scissors },
+  { key: "barber", label: "Barbeiro", icon: User },
+  { key: "date", label: "Data", icon: Calendar },
+  { key: "time", label: "Horário", icon: Clock },
+  { key: "info", label: "Dados", icon: MessageSquare },
+];
+
+export default function AgendamentoPage() {
+  const router = useRouter();
+  const [currentStep, setCurrentStep] = useState<Step>("service");
+  const [selectedService, setSelectedService] = useState<Service | null>(null);
+  const [selectedBarber, setSelectedBarber] = useState<Barber | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [timeSlots, setTimeSlots] = useState<any[]>([]);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [clientName, setClientName] = useState("");
+  const [clientPhone, setClientPhone] = useState("");
+  const [clientEmail, setClientEmail] = useState("");
+  const [notes, setNotes] = useState("");
+  const [showSuccess, setShowSuccess] = useState(false);
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) entry.target.classList.add("in-view");
+        });
+      },
+      { threshold: 0.1 }
+    );
+    const elements = sectionRef.current?.querySelectorAll(".animate-on-scroll");
+    elements?.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (selectedDate && selectedBarber && selectedService) {
+      setLoadingSlots(true);
+      setSelectedTime(null);
+      // Simulate loading
+      const timer = setTimeout(() => {
+        const slots = generateTimeSlots(selectedDate, selectedBarber.id, selectedService.duration);
+        setTimeSlots(slots);
+        setLoadingSlots(false);
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+    setTimeSlots([]);
+    setSelectedTime(null);
+  }, [selectedDate, selectedBarber, selectedService]);
+
+  const canProceed = () => {
+    switch (currentStep) {
+      case "service": return !!selectedService;
+      case "barber": return !!selectedBarber;
+      case "date": return !!selectedDate;
+      case "time": return !!selectedTime;
+      case "info":
+        return clientName.trim().length >= 3 && clientPhone.trim().length >= 10;
+      default: return false;
+    }
+  };
+
+  const handleNext = () => {
+    const steps: Step[] = ["service", "barber", "date", "time", "info"];
+    const idx = steps.indexOf(currentStep);
+    if (idx < steps.length - 1 && canProceed()) {
+      setCurrentStep(steps[idx + 1]);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const handleBack = () => {
+    const steps: Step[] = ["service", "barber", "date", "time", "info"];
+    const idx = steps.indexOf(currentStep);
+    if (idx > 0) {
+      setCurrentStep(steps[idx - 1]);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const handleConfirm = () => {
+    if (!selectedService || !selectedBarber || !selectedDate || !selectedTime) return;
+
+    const appointment = createAppointment({
+      barberId: selectedBarber.id,
+      barberName: selectedBarber.name,
+      serviceId: selectedService.id,
+      serviceName: selectedService.name,
+      servicePrice: selectedService.price,
+      serviceDuration: selectedService.duration,
+      clientName,
+      clientPhone,
+      clientEmail,
+      date: selectedDate,
+      time: selectedTime,
+      status: "confirmed",
+      notes,
+    });
+
+    setShowSuccess(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const resetForm = () => {
+    setCurrentStep("service");
+    setSelectedService(null);
+    setSelectedBarber(null);
+    setSelectedDate(null);
+    setSelectedTime(null);
+    setClientName("");
+    setClientPhone("");
+    setClientEmail("");
+    setNotes("");
+    setShowSuccess(false);
+  };
+
+  if (showSuccess) {
+    return (
+      <div className="pt-28 pb-20 min-h-screen flex items-center justify-center">
+        <div className="max-w-lg mx-auto px-4 text-center animate-scale-in">
+          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center mx-auto mb-6 shadow-2xl shadow-green-500/25">
+            <CheckCircle className="w-10 h-10 text-white" />
+          </div>
+          <h1 className="text-3xl md:text-4xl font-display font-bold text-dark-900 dark:text-white mb-4">
+            Agendamento Confirmado! 🎉
+          </h1>
+          <p className="text-dark-500 dark:text-dark-400 mb-8">
+            Seu horário foi reservado com sucesso. Você receberá um lembrete próximo do dia.
+          </p>
+          <div className="card p-6 text-left space-y-3 mb-8">
+            <div className="flex justify-between py-2 border-b border-dark-100 dark:border-dark-800">
+              <span className="text-sm text-dark-500 dark:text-dark-400">Serviço</span>
+              <span className="text-sm font-semibold text-dark-900 dark:text-white">{selectedService?.name}</span>
+            </div>
+            <div className="flex justify-between py-2 border-b border-dark-100 dark:border-dark-800">
+              <span className="text-sm text-dark-500 dark:text-dark-400">Barbeiro</span>
+              <span className="text-sm font-semibold text-dark-900 dark:text-white">{selectedBarber?.name}</span>
+            </div>
+            <div className="flex justify-between py-2 border-b border-dark-100 dark:border-dark-800">
+              <span className="text-sm text-dark-500 dark:text-dark-400">Data</span>
+              <span className="text-sm font-semibold text-dark-900 dark:text-white">
+                {new Date(selectedDate!).toLocaleDateString("pt-BR")}
+              </span>
+            </div>
+            <div className="flex justify-between py-2 border-b border-dark-100 dark:border-dark-800">
+              <span className="text-sm text-dark-500 dark:text-dark-400">Horário</span>
+              <span className="text-sm font-semibold text-dark-900 dark:text-white">{selectedTime}</span>
+            </div>
+            <div className="flex justify-between py-2">
+              <span className="text-sm text-dark-500 dark:text-dark-400">Valor</span>
+              <span className="text-lg font-display font-bold text-barber-600 dark:text-barber-400">
+                R$ {selectedService?.price.toFixed(2).replace(".", ",")}
+              </span>
+            </div>
+          </div>
+          <div className="flex gap-4 justify-center">
+            <button onClick={resetForm} className="btn-secondary">
+              Novo Agendamento
+            </button>
+            <button onClick={() => router.push("/")} className="btn-primary">
+              Voltar ao Início
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const currentIndex = stepConfig.findIndex((s) => s.key === currentStep);
+  const progress = ((currentIndex + 1) / stepConfig.length) * 100;
+
+  return (
+    <div ref={sectionRef} className="pt-28 pb-20">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="text-center mb-12 animate-on-scroll">
+          <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-barber-50 dark:bg-barber-950/30 border border-barber-200 dark:border-barber-800/50 text-sm font-medium text-barber-700 dark:text-barber-300 mb-4">
+            <Calendar className="w-4 h-4" />
+            Agendamento Online
+          </span>
+          <h1 className="section-title mb-4">Agende seu Horário</h1>
+          <p className="section-subtitle">
+            Escolha o serviço, barbeiro e horário ideal para você.
+          </p>
+        </div>
+
+        {/* Progress Steps */}
+        <div className="mb-12 animate-on-scroll">
+          <div className="flex items-center justify-between max-w-3xl mx-auto">
+            {stepConfig.map((step, idx) => (
+              <div key={step.key} className="flex items-center">
+                <div className="flex flex-col items-center">
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300 ${
+                      idx <= currentIndex
+                        ? "bg-barber-500 text-white shadow-lg shadow-barber-500/25 scale-105"
+                        : "bg-dark-100 dark:bg-dark-800 text-dark-400 dark:text-dark-500"
+                    }`}
+                  >
+                    <step.icon className="w-5 h-5" />
+                  </div>
+                  <span
+                    className={`text-[10px] mt-1.5 font-medium ${
+                      idx <= currentIndex
+                        ? "text-barber-600 dark:text-barber-400"
+                        : "text-dark-400 dark:text-dark-600"
+                    }`}
+                  >
+                    {step.label}
+                  </span>
+                </div>
+                {idx < stepConfig.length - 1 && (
+                  <div className="w-12 sm:w-20 h-0.5 mx-2 sm:mx-4 rounded-full bg-dark-200 dark:bg-dark-700 overflow-hidden">
+                    <div
+                      className="h-full bg-barber-500 transition-all duration-500"
+                      style={{
+                        width: `${idx < currentIndex ? 100 : idx === currentIndex ? 0 : 0}%`,
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="w-full h-1.5 bg-dark-200 dark:bg-dark-800 rounded-full mb-12 overflow-hidden animate-on-scroll">
+          <div
+            className="h-full bg-gradient-to-r from-barber-500 to-amber-600 rounded-full transition-all duration-500"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+
+        {/* Step Content */}
+        <div className="animate-on-scroll">
+          {/* Step 1: Service */}
+          {currentStep === "service" && (
+            <div className="space-y-8">
+              <div>
+                <h2 className="text-2xl font-display font-bold text-dark-900 dark:text-white mb-2">
+                  Escolha o Serviço
+                </h2>
+                <p className="text-dark-500 dark:text-dark-400">
+                  Selecione o serviço que deseja realizar.
+                </p>
+              </div>
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {services.map((service) => (
+                  <ServiceCard
+                    key={service.id}
+                    service={service}
+                    onSelect={(s) => setSelectedService(s)}
+                    isSelected={selectedService?.id === service.id}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Step 2: Barber */}
+          {currentStep === "barber" && (
+            <div className="space-y-8">
+              <div>
+                <h2 className="text-2xl font-display font-bold text-dark-900 dark:text-white mb-2">
+                  Escolha o Barbeiro
+                </h2>
+                <p className="text-dark-500 dark:text-dark-400">
+                  Selecione o profissional da sua preferência.
+                </p>
+              </div>
+              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {barbers.map((barber) => (
+                  <BarberCard
+                    key={barber.id}
+                    barber={barber}
+                    onSelect={(b) => setSelectedBarber(b)}
+                    isSelected={selectedBarber?.id === barber.id}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Step 3: Date */}
+          {currentStep === "date" && (
+            <div className="space-y-8 max-w-md mx-auto">
+              <div className="text-center">
+                <h2 className="text-2xl font-display font-bold text-dark-900 dark:text-white mb-2">
+                  Escolha a Data
+                </h2>
+                <p className="text-dark-500 dark:text-dark-400">
+                  Selecione o dia para seu agendamento.
+                </p>
+              </div>
+              <ScheduleCalendar
+                selectedDate={selectedDate}
+                onSelectDate={(date) => setSelectedDate(date)}
+              />
+            </div>
+          )}
+
+          {/* Step 4: Time */}
+          {currentStep === "time" && (
+            <div className="space-y-8 max-w-md mx-auto">
+              <div className="text-center">
+                <h2 className="text-2xl font-display font-bold text-dark-900 dark:text-white mb-2">
+                  Escolha o Horário
+                </h2>
+                <p className="text-dark-500 dark:text-dark-400">
+                  Selecione um horário disponível.
+                </p>
+              </div>
+              <TimeSlotPicker
+                slots={timeSlots}
+                selectedTime={selectedTime}
+                onSelectTime={setSelectedTime}
+                loading={loadingSlots}
+              />
+            </div>
+          )}
+
+          {/* Step 5: Client Info */}
+          {currentStep === "info" && (
+            <div className="space-y-8 max-w-lg mx-auto">
+              <div className="text-center">
+                <h2 className="text-2xl font-display font-bold text-dark-900 dark:text-white mb-2">
+                  Seus Dados
+                </h2>
+                <p className="text-dark-500 dark:text-dark-400">
+                  Preencha suas informações para confirmar o agendamento.
+                </p>
+              </div>
+
+              <div className="card p-8 space-y-6">
+                {/* Summary */}
+                <div className="space-y-2 pb-6 border-b border-dark-100 dark:border-dark-800">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-dark-500 dark:text-dark-400">Serviço</span>
+                    <span className="font-semibold text-dark-900 dark:text-white">{selectedService?.name}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-dark-500 dark:text-dark-400">Barbeiro</span>
+                    <span className="font-semibold text-dark-900 dark:text-white">{selectedBarber?.name}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-dark-500 dark:text-dark-400">Data</span>
+                    <span className="font-semibold text-dark-900 dark:text-white">
+                      {selectedDate && new Date(selectedDate).toLocaleDateString("pt-BR")}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-dark-500 dark:text-dark-400">Horário</span>
+                    <span className="font-semibold text-dark-900 dark:text-white">{selectedTime}</span>
+                  </div>
+                  <div className="flex justify-between text-sm pt-2">
+                    <span className="text-dark-500 dark:text-dark-400">Valor</span>
+                    <span className="text-lg font-display font-bold text-barber-600 dark:text-barber-400">
+                      R$ {selectedService?.price.toFixed(2).replace(".", ",")}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Form */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-dark-700 dark:text-dark-300 mb-1.5">
+                      Nome Completo *
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Seu nome"
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      className="input-field"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-dark-700 dark:text-dark-300 mb-1.5">
+                      Telefone / WhatsApp *
+                    </label>
+                    <input
+                      type="tel"
+                      placeholder="(11) 99999-8888"
+                      value={clientPhone}
+                      onChange={(e) => setClientPhone(e.target.value)}
+                      className="input-field"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-dark-700 dark:text-dark-300 mb-1.5">
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      placeholder="seu@email.com"
+                      value={clientEmail}
+                      onChange={(e) => setClientEmail(e.target.value)}
+                      className="input-field"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-dark-700 dark:text-dark-300 mb-1.5">
+                      Observações
+                    </label>
+                    <textarea
+                      placeholder="Alguma observação especial?"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      className="input-field min-h-[80px] resize-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Navigation Buttons */}
+          <div className="flex justify-between mt-12 max-w-lg mx-auto">
+            {currentStep !== "service" ? (
+              <button onClick={handleBack} className="btn-secondary flex items-center gap-2">
+                <ChevronLeft className="w-4 h-4" />
+                Voltar
+              </button>
+            ) : (
+              <div />
+            )}
+            {currentStep === "info" ? (
+              <button
+                onClick={handleConfirm}
+                disabled={!canProceed()}
+                className="btn-primary flex items-center gap-2"
+              >
+                <CheckCircle className="w-5 h-5" />
+                Confirmar Agendamento
+              </button>
+            ) : (
+              <button
+                onClick={handleNext}
+                disabled={!canProceed()}
+                className="btn-primary"
+              >
+                Continuar
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

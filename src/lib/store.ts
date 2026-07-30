@@ -1,0 +1,306 @@
+"use client";
+
+import type { Barber, Service, Appointment, TimeSlot } from "@/types";
+
+// ==================== DADOS FIXOS ====================
+
+export const barbers: Barber[] = [
+  {
+    id: "b1",
+    name: "Ricardo Silva",
+    photo: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop&crop=face",
+    bio: "Mestre barbeiro com 15 anos de experiência, especializado em cortes clássicos e degradê.",
+    specialties: ["Degradê", "Barba Tradicional", "Corte Clássico"],
+    rating: 4.9,
+  },
+  {
+    id: "b2",
+    name: "Thiago Santos",
+    photo: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop&crop=face",
+    bio: "Especialista em cortes modernos e estilização de barba. Referência em degradê americano.",
+    specialties: ["Degradê Americano", "Corte Moderno", "Barba Desenhada"],
+    rating: 4.8,
+  },
+  {
+    id: "b3",
+    name: "Lucas Oliveira",
+    photo: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&h=200&fit=crop&crop=face",
+    bio: "Barbeiro jovem com técnicas inovadoras. Expert em cortes undercut e pompadour.",
+    specialties: ["Undercut", "Pompadour", "Hidratação Capilar"],
+    rating: 4.7,
+  },
+  {
+    id: "b4",
+    name: "Felipe Costa",
+    photo: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop&crop=face",
+    bio: "Especialista em barboterapia e cortes infantis. Atendimento paciente e dedicado.",
+    specialties: ["Barboterapia", "Corte Infantil", "Hot Towel Shave"],
+    rating: 4.9,
+  },
+];
+
+export const services: Service[] = [
+  {
+    id: "s1",
+    name: "Corte Degradê",
+    description: "Corte degradê moderno com máquina e tesoura, finalização com produtos profissionais.",
+    price: 55,
+    duration: 40,
+    image: "https://images.unsplash.com/photo-1599351431202-1e0f5e07a2a0?w=600&h=400&fit=crop",
+    category: "cortes",
+  },
+  {
+    id: "s2",
+    name: "Corte Tradicional",
+    description: "Corte clássico com tesoura e máquina, estilo social ou executivo.",
+    price: 45,
+    duration: 30,
+    image: "https://images.unsplash.com/photo-1596728325488-58c87691e1af?w=600&h=400&fit=crop",
+    category: "cortes",
+  },
+  {
+    id: "s3",
+    name: "Barba Completa",
+    description: "Aparação e modelagem de barba com navalha, toalha quente e balm hidratante.",
+    price: 35,
+    duration: 25,
+    image: "https://images.unsplash.com/photo-1621607512214-68297480165e?w=600&h=400&fit=crop",
+    category: "barba",
+  },
+  {
+    id: "s4",
+    name: "Barba Desenhada",
+    description: "Barba com design personalizado, linhas definidas e acabamento com navalha.",
+    price: 40,
+    duration: 30,
+    image: "https://images.unsplash.com/photo-1621607512214-68297480165e?w=600&h=400&fit=crop",
+    category: "barba",
+  },
+  {
+    id: "s5",
+    name: "Corte + Barba",
+    description: "Combo completo: corte personalizado + barba completa com toalha quente.",
+    price: 75,
+    duration: 60,
+    image: "https://images.unsplash.com/photo-1596728325488-58c87691e1af?w=600&h=400&fit=crop",
+    category: "combos",
+  },
+  {
+    id: "s6",
+    name: "Hot Towel Shave",
+    description: "Barbear clássico com navalha, toalhas quentes e pós-barba premium.",
+    price: 65,
+    duration: 45,
+    image: "https://images.unsplash.com/photo-1585747861115-7f2b89a6c183?w=600&h=400&fit=crop",
+    category: "barba",
+  },
+  {
+    id: "s7",
+    name: "Hidratação Capilar",
+    description: "Tratamento hidratante para cabelo e couro cabeludo com produtos importados.",
+    price: 50,
+    duration: 35,
+    image: "https://images.unsplash.com/photo-1560869713-7d0a29430803?w=600&h=400&fit=crop",
+    category: "tratamentos",
+  },
+  {
+    id: "s8",
+    name: "Corte Infantil",
+    description: "Corte infantil com atendimento lúdico e paciente, deixando a criança à vontade.",
+    price: 40,
+    duration: 30,
+    image: "https://images.unsplash.com/photo-1596728325488-58c87691e1af?w=600&h=400&fit=crop",
+    category: "cortes",
+  },
+  {
+    id: "s9",
+    name: "Sobrancelha",
+    description: "Design de sobrancelha masculina com pinça e navalha para um visual mais alinhado.",
+    price: 20,
+    duration: 15,
+    image: "https://images.unsplash.com/photo-1621607512214-68297480165e?w=600&h=400&fit=crop",
+    category: "extras",
+  },
+  {
+    id: "s10",
+    name: "Combo Premium",
+    description: "Corte + Barba + Hidratação + Sobrancelha. Experiencía completa de cuidado masculino.",
+    price: 120,
+    duration: 90,
+    image: "https://images.unsplash.com/photo-1596728325488-58c87691e1af?w=600&h=400&fit=crop",
+    category: "combos",
+  },
+];
+
+// ==================== STORE (localStorage) ====================
+
+const STORAGE_KEY = "barber_shop_appointments";
+
+function getStoredAppointments(): Appointment[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return stored ? JSON.parse(stored) : [];
+  } catch {
+    return [];
+  }
+}
+
+function setStoredAppointments(appointments: Appointment[]) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(appointments));
+}
+
+export function getAppointments(): Appointment[] {
+  return getStoredAppointments();
+}
+
+export function createAppointment(
+  appointment: Omit<Appointment, "id" | "createdAt">
+): Appointment {
+  const appointments = getStoredAppointments();
+  const newAppointment: Appointment = {
+    ...appointment,
+    id: `apt_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+    createdAt: new Date().toISOString(),
+    status: "confirmed",
+  };
+  appointments.push(newAppointment);
+  setStoredAppointments(appointments);
+  return newAppointment;
+}
+
+export function updateAppointmentStatus(
+  id: string,
+  status: Appointment["status"]
+): Appointment | null {
+  const appointments = getStoredAppointments();
+  const index = appointments.findIndex((a) => a.id === id);
+  if (index === -1) return null;
+  appointments[index].status = status;
+  setStoredAppointments(appointments);
+  return appointments[index];
+}
+
+export function deleteAppointment(id: string): boolean {
+  const appointments = getStoredAppointments();
+  const filtered = appointments.filter((a) => a.id !== id);
+  if (filtered.length === appointments.length) return false;
+  setStoredAppointments(filtered);
+  return true;
+}
+
+// ==================== GERADOR DE HORÁRIOS ====================
+
+const OPENING_TIME = 8; // 08:00
+const CLOSING_TIME = 19; // 19:00
+const SLOT_INTERVAL = 30; // 30 min
+
+export function generateTimeSlots(
+  date: string,
+  barberId: string,
+  duration: number
+): TimeSlot[] {
+  const slots: TimeSlot[] = [];
+  const appointments = getStoredAppointments().filter(
+    (a) => a.date === date && a.barberId === barberId && a.status === "confirmed"
+  );
+
+  // Check if it's Sunday (0) - closed
+  const dayOfWeek = new Date(date).getDay();
+  if (dayOfWeek === 0) return [];
+
+  // Saturday (6) - reduced hours
+  const closeHour = dayOfWeek === 6 ? 17 : CLOSING_TIME;
+
+  for (let hour = OPENING_TIME; hour < closeHour; hour++) {
+    for (let min = 0; min < 60; min += SLOT_INTERVAL) {
+      const time = `${String(hour).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+      const timeMinutes = hour * 60 + min;
+
+      // Check if slot is in the past (today only)
+      const now = new Date();
+      const slotDate = new Date(`${date}T${time}:00`);
+      if (
+        slotDate.toDateString() === now.toDateString() &&
+        slotDate <= now
+      ) {
+        slots.push({ time, available: false });
+        continue;
+      }
+
+      // Check if closing time allows this slot + duration
+      if (timeMinutes + duration > closeHour * 60) {
+        slots.push({ time, available: false });
+        continue;
+      }
+
+      // Check if slot conflicts with existing appointments
+      const slotStart = timeMinutes;
+      const slotEnd = slotStart + duration;
+      const isAvailable = !appointments.some((apt) => {
+        const [aptHour, aptMin] = apt.time.split(":").map(Number);
+        const aptStart = aptHour * 60 + aptMin;
+        const aptEnd = aptStart + apt.serviceDuration;
+        return slotStart < aptEnd && slotEnd > aptStart;
+      });
+
+      slots.push({ time, available: isAvailable });
+    }
+  }
+
+  return slots;
+}
+
+// ==================== SAMPLE APPOINTMENTS ====================
+
+export const sampleAppointments: Appointment[] = [
+  {
+    id: "apt_sample_1",
+    barberId: "b1",
+    barberName: "Ricardo Silva",
+    serviceId: "s1",
+    serviceName: "Corte Degradê",
+    servicePrice: 55,
+    serviceDuration: 40,
+    clientName: "Carlos Almeida",
+    clientPhone: "(11) 99999-8888",
+    clientEmail: "carlos@email.com",
+    date: new Date(Date.now() + 86400000).toISOString().split("T")[0],
+    time: "09:00",
+    status: "confirmed",
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: "apt_sample_2",
+    barberId: "b2",
+    barberName: "Thiago Santos",
+    serviceId: "s5",
+    serviceName: "Corte + Barba",
+    servicePrice: 75,
+    serviceDuration: 60,
+    clientName: "Pedro Mendes",
+    clientPhone: "(11) 97777-6666",
+    clientEmail: "pedro@email.com",
+    date: new Date(Date.now() + 86400000).toISOString().split("T")[0],
+    time: "10:00",
+    status: "confirmed",
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: "apt_sample_3",
+    barberId: "b3",
+    barberName: "Lucas Oliveira",
+    serviceId: "s2",
+    serviceName: "Corte Tradicional",
+    servicePrice: 45,
+    serviceDuration: 30,
+    clientName: "Marcos Paulo",
+    clientPhone: "(11) 95555-4444",
+    clientEmail: "marcos@email.com",
+    date: new Date(Date.now() + 86400000 * 2).toISOString().split("T")[0],
+    time: "14:00",
+    status: "confirmed",
+    createdAt: new Date().toISOString(),
+  },
+];
