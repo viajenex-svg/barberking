@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Menu, X, Calendar, Settings, Home } from "lucide-react";
+import { Menu, X, Calendar, Settings, Home, UserRound } from "lucide-react";
 import GoogleLoginButton from "./GoogleLoginButton";
 
 export default function Navbar() {
@@ -19,6 +19,7 @@ export default function Navbar() {
     { href: "/", label: "Início", icon: Home },
     { href: "/servicos", label: "Serviços" },
     { href: "/agendamento", label: "Agendar" },
+    { href: "/login", label: "Entrar", icon: UserRound },
     { href: "/admin", label: "Admin", icon: Settings },
     { href: "/admin/configuracoes", label: "Config" },
   ];

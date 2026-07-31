@@ -3,6 +3,7 @@ import { Playfair_Display, Inter } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import PwaRegister from "@/components/PwaRegister";
 
 // Fontes self-hosted via next/font (mais rápido: sem request externo bloqueante)
 const playfair = Playfair_Display({
@@ -18,9 +19,28 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "BarberKing - Barbearia Premium",
+  title: {
+    default: "BarberKing - Barbearia Premium",
+    template: "%s | BarberKing",
+  },
   description:
     "Experiência premium em cuidados masculinos. Agende seu horário online.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "BarberKing",
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  formatDetection: {
+    telephone: false,
+  },
 };
 
 export const viewport: Viewport = {
@@ -43,6 +63,7 @@ export default function RootLayout({
         <Navbar />
         <main className="flex-1">{children}</main>
         <Footer />
+        <PwaRegister />
       </body>
     </html>
   );
