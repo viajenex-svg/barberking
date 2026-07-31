@@ -8,9 +8,9 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { appointmentId, type = "confirmation" } = body;
+    const { appointmentId, type = "confirmation", testMode } = body;
 
-    if (!appointmentId) {
+    if (!appointmentId && !testMode) {
       return NextResponse.json(
         { success: false, error: "appointmentId é obrigatório" },
         { status: 400 }
@@ -20,8 +20,27 @@ export async function POST(request: NextRequest) {
     // Fetch appointment data
     let appointment: any = null;
 
-    // Try Supabase first
-    if (supabaseUrl && supabaseAnonKey) {
+    if (testMode) {
+      // Modo de teste: constrói um appointment mock
+      appointment = {
+        id: "test_id",
+        barberId: "b1",
+        barberName: "Ricardo Silva",
+        serviceId: "s1",
+        serviceName: "Corte Degradê",
+        servicePrice: 55,
+        serviceDuration: 40,
+        clientName: body.clientName || "Cliente Teste",
+        clientPhone: body.clientPhone || "",
+        clientEmail: body.clientEmail || "",
+        date: new Date(Date.now() + 86400000).toISOString().split("T")[0],
+        time: "10:00",
+        status: "confirmed",
+        notes: "Teste de notificação",
+        createdAt: new Date().toISOString(),
+      };
+    } else if (supabaseUrl && supabaseAnonKey) {
+      // Try Supabase
       const supabase = createClient(supabaseUrl, supabaseAnonKey);
       const { data, error } = await supabase
         .from("appointments")

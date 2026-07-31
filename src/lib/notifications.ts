@@ -1,6 +1,6 @@
 // ============================================
 // BARBERKING - Serviço de Notificações
-// Suporta: Email (Resend) + WhatsApp (Cloud API)
+// Suporta: Email (Resend) + WhatsApp (Evolution/Cloud API/wa.me)
 // ============================================
 
 import type { Appointment } from "@/types";
@@ -11,6 +11,19 @@ const WHATSAPP_TOKEN =
   process.env.WHATSAPP_API_TOKEN || "";
 const WHATSAPP_PHONE_ID =
   process.env.WHATSAPP_PHONE_ID || "";
+
+// Evolution API (self-hosted, open source)
+const EVOLUTION_API_URL =
+  process.env.EVOLUTION_API_URL || "";
+const EVOLUTION_API_KEY =
+  process.env.EVOLUTION_API_KEY || "";
+const EVOLUTION_INSTANCE =
+  process.env.EVOLUTION_INSTANCE || "barberking";
+
+// Provider: "meta" | "evolution" | "walink"
+const WHATSAPP_PROVIDER =
+  process.env.WHATSAPP_PROVIDER || "walink";
+
 const RESEND_API_KEY =
   process.env.RESEND_API_KEY || "";
 
@@ -38,10 +51,17 @@ function formatPrice(price: number): string {
 function formatPhone(phone: string): string {
   // Remove tudo que não é dígito
   const digits = phone.replace(/\D/g, "");
+  // Se já começa com 55, usamos como está
+  if (digits.startsWith("55") && (digits.length === 12 || digits.length === 13)) {
+    return digits;
+  }
   // Formata como 5511999998888 (WhatsApp API)
-  if (digits.length === 11) return `55${digits}`;
-  if (digits.length === 10) return `55${digits}`;
-  return `55${digits}`;
+  // Brasil: 11 dígitos (com 9) ou 10 dígitos (sem 9)
+  if (digits.length <= 11) {
+    return `55${digits}`;
+  }
+  // Se for maior que 11, pega só os últimos 11
+  return `55${digits.slice(-11)}`;
 }
 
 // ==================== EMAIL (Resend) ====================
@@ -314,47 +334,124 @@ async function sendEmailViaResend(to: string, subject: string, html: string) {
   }
 }
 
-// ==================== ENVIO DE WHATSAPP (Cloud API) ====================
+// ==================== ENVIO DE WHATSAPP ====================
 
-async function sendWhatsAppViaCloudAPI(to: string, message: string) {
-  if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
-    console.log("[Notificações] WhatsApp não configurado. Simulando envio:");
-    console.log(`  Para: ${to}`);
-    console.log(`  Mensagem: ${message.slice(0, 200)}...`);
-    return { success: true, simulated: true };
+// --- Provedor 1: Meta Cloud API ---
+async function sendWhatsAppViaMeta(to: string, message: string) {
+  const res = await fetch(
+    `https://graph.facebook.com/v21.0/${WHATSAPP_PHONE_ID}/messages`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${WHATSAPP_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        recipient_type: "individual",
+        to: formatPhone(to),
+        type: "text",
+        text: { preview_url: false, body: message },
+      }),
+    }
+  );
+
+  if (!res.ok) {
+    const err = await res.text();
+    console.error("[WhatsApp Meta] Erro:", err);
+    return { success: false, error: err };
   }
 
-  try {
-    const res = await fetch(
-      `https://graph.facebook.com/v21.0/${WHATSAPP_PHONE_ID}/messages`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${WHATSAPP_TOKEN}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          messaging_product: "whatsapp",
-          recipient_type: "individual",
-          to: formatPhone(to),
-          type: "text",
-          text: { preview_url: false, body: message },
-        }),
-      }
-    );
+  const data = await res.json();
+  console.log("[WhatsApp Meta] Enviado:", data.messages?.[0]?.id);
+  return { success: true, id: data.messages?.[0]?.id };
+}
 
-    if (!res.ok) {
-      const err = await res.text();
-      console.error("[WhatsApp] Erro ao enviar:", err);
-      return { success: false, error: err };
+// --- Provedor 2: Evolution API (self-hosted, open-source) ---
+async function sendWhatsAppViaEvolution(to: string, message: string) {
+  const baseUrl = EVOLUTION_API_URL.replace(/\/+$/, "");
+  const url = `${baseUrl}/message/sendText/${EVOLUTION_INSTANCE}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      apikey: EVOLUTION_API_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      number: formatPhone(to),
+      text: message,
+      delay: 1000,
+      linkPreview: false,
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.text();
+    console.error("[WhatsApp Evolution] Erro:", err);
+    return { success: false, error: err };
+  }
+
+  const data = await res.json();
+  console.log("[WhatsApp Evolution] Enviado:", data.data?.Info?.ID);
+  return { success: true, id: data.data?.Info?.ID };
+}
+
+// --- Provedor 3: wa.me link (100% grátis, sem servidor) ---
+function generateWaMeLink(to: string, message: string): string {
+  const phone = formatPhone(to);
+  const text = encodeURIComponent(message);
+  return `https://wa.me/${phone}?text=${text}`;
+}
+
+// --- Disparo único com base no provedor configurado ---
+async function sendWhatsApp(to: string, message: string): Promise<{
+  success: boolean;
+  simulated?: boolean;
+  waMeLink?: string;
+  id?: string;
+  error?: string;
+  provider: string;
+}> {
+  switch (WHATSAPP_PROVIDER) {
+    case "meta": {
+      if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
+        console.log("[WhatsApp] Meta Cloud API não configurada. Gerando link wa.me...");
+        return {
+          success: true,
+          simulated: true,
+          waMeLink: generateWaMeLink(to, message),
+          provider: "walink",
+        };
+      }
+      const result = await sendWhatsAppViaMeta(to, message);
+      return { ...result, provider: "meta" };
     }
 
-    const data = await res.json();
-    console.log("[WhatsApp] Mensagem enviada com sucesso:", data.messages?.[0]?.id);
-    return { success: true, id: data.messages?.[0]?.id };
-  } catch (error: any) {
-    console.error("[WhatsApp] Erro:", error.message);
-    return { success: false, error: error.message };
+    case "evolution": {
+      if (!EVOLUTION_API_URL || !EVOLUTION_API_KEY) {
+        console.log("[WhatsApp] Evolution API não configurada. Gerando link wa.me...");
+        return {
+          success: true,
+          simulated: true,
+          waMeLink: generateWaMeLink(to, message),
+          provider: "walink",
+        };
+      }
+      const result = await sendWhatsAppViaEvolution(to, message);
+      return { ...result, provider: "evolution" };
+    }
+
+    case "walink":
+    default: {
+      // wa.me link - 100% gratuito, só abre o WhatsApp do cliente
+      console.log("[WhatsApp] Usando link wa.me (grátis):", formattedPhone);
+      return {
+        success: true,
+        simulated: true,
+        waMeLink: generateWaMeLink(to, message),
+        provider: "walink",
+      };
+    }
   }
 }
 
@@ -363,7 +460,14 @@ async function sendWhatsAppViaCloudAPI(to: string, message: string) {
 export interface NotificationResult {
   success: boolean;
   email?: { success: boolean; simulated?: boolean; id?: string; error?: string };
-  whatsapp?: { success: boolean; simulated?: boolean; id?: string; error?: string };
+  whatsapp?: {
+    success: boolean;
+    simulated?: boolean;
+    waMeLink?: string;
+    id?: string;
+    error?: string;
+    provider: string;
+  };
 }
 
 export async function sendConfirmation(apt: Appointment): Promise<NotificationResult> {
@@ -383,7 +487,7 @@ export async function sendConfirmation(apt: Appointment): Promise<NotificationRe
   // Enviar WhatsApp de confirmação
   if (apt.clientPhone) {
     console.log(`[Notificações] Enviando confirmação por WhatsApp para ${apt.clientPhone}...`);
-    result.whatsapp = await sendWhatsAppViaCloudAPI(
+    result.whatsapp = await sendWhatsApp(
       apt.clientPhone,
       buildConfirmationWhatsApp(apt)
     );
@@ -410,7 +514,7 @@ export async function sendReminder(apt: Appointment): Promise<NotificationResult
   // Enviar WhatsApp de lembrete
   if (apt.clientPhone) {
     console.log(`[Notificações] Enviando lembrete por WhatsApp para ${apt.clientPhone}...`);
-    result.whatsapp = await sendWhatsAppViaCloudAPI(
+    result.whatsapp = await sendWhatsApp(
       apt.clientPhone,
       buildReminderWhatsApp(apt)
     );
@@ -424,18 +528,29 @@ export async function sendReminder(apt: Appointment): Promise<NotificationResult
 
 export interface NotificationConfigStatus {
   emailConfigured: boolean;
+  whatsappProvider: string;
   whatsappConfigured: boolean;
+  evolutionConfigured: boolean;
   emailSender: string;
   barberShopName: string;
   barberShopPhone: string;
+  evolutionApiUrl: string;
 }
 
 export function getNotificationConfig(): NotificationConfigStatus {
   return {
     emailConfigured: !!RESEND_API_KEY,
+    whatsappProvider: WHATSAPP_PROVIDER,
     whatsappConfigured: !!(WHATSAPP_TOKEN && WHATSAPP_PHONE_ID),
+    evolutionConfigured: !!(EVOLUTION_API_URL && EVOLUTION_API_KEY),
     emailSender: FROM_EMAIL,
     barberShopName: BARBER_SHOP_NAME,
     barberShopPhone: BARBER_SHOP_PHONE,
+    evolutionApiUrl: EVOLUTION_API_URL || "",
   };
+}
+
+/** Gera um link wa.me para compartilhar manualmente (100% grátis) */
+export function getWaMeLink(phone: string, message: string): string {
+  return generateWaMeLink(phone, message);
 }
