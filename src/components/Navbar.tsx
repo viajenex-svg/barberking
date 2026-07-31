@@ -19,6 +19,7 @@ export default function Navbar() {
     { href: "/servicos", label: "Serviços" },
     { href: "/agendamento", label: "Agendar" },
     { href: "/admin", label: "Admin", icon: Settings },
+    { href: "/admin/configuracoes", label: "Config" },
   ];
 
   return (

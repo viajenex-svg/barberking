@@ -1,0 +1,89 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { sendConfirmation, sendReminder, getNotificationConfig } from "@/lib/notifications";
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { appointmentId, type = "confirmation" } = body;
+
+    if (!appointmentId) {
+      return NextResponse.json(
+        { success: false, error: "appointmentId é obrigatório" },
+        { status: 400 }
+      );
+    }
+
+    // Fetch appointment data
+    let appointment: any = null;
+
+    // Try Supabase first
+    if (supabaseUrl && supabaseAnonKey) {
+      const supabase = createClient(supabaseUrl, supabaseAnonKey);
+      const { data, error } = await supabase
+        .from("appointments")
+        .select("*")
+        .eq("id", appointmentId)
+        .single();
+
+      if (!error && data) {
+        appointment = {
+          id: data.id,
+          barberId: data.barber_id,
+          barberName: data.barber_name,
+          serviceId: data.service_id,
+          serviceName: data.service_name,
+          servicePrice: Number(data.service_price),
+          serviceDuration: data.service_duration,
+          clientName: data.client_name,
+          clientPhone: data.client_phone,
+          clientEmail: data.client_email || "",
+          date: data.date,
+          time: data.time,
+          status: data.status,
+          notes: data.notes || "",
+          createdAt: data.created_at,
+        };
+      }
+    }
+
+    if (!appointment) {
+      return NextResponse.json(
+        { success: false, error: "Agendamento não encontrado" },
+        { status: 404 }
+      );
+    }
+
+    // Send notification
+    const result =
+      type === "reminder"
+        ? await sendReminder(appointment)
+        : await sendConfirmation(appointment);
+
+    return NextResponse.json({
+      success: result.success,
+      data: {
+        appointmentId: appointment.id,
+        type,
+        notification: result,
+        config: getNotificationConfig(),
+      },
+    });
+  } catch (error: any) {
+    return NextResponse.json(
+      { success: false, error: error.message },
+      { status: 500 }
+    );
+  }
+}
+
+export async function GET() {
+  // Return current notification config status (for debugging/settings)
+  return NextResponse.json({
+    success: true,
+    data: getNotificationConfig(),
+  });
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import {
   Calendar,
   Scissors,
@@ -15,6 +16,8 @@ import {
   Trash2,
   Check,
   Ban,
+  Settings,
+  Bell,
 } from "lucide-react";
 import {
   getAppointments,
@@ -117,13 +120,22 @@ export default function AdminPage() {
               Gerencie todos os agendamentos da barbearia.
             </p>
           </div>
-          <button
-            onClick={loadAppointments}
-            className="btn-secondary flex items-center gap-2 text-sm"
-          >
-            <RefreshCw className="w-4 h-4" />
-            Atualizar
-          </button>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/admin/configuracoes"
+              className="btn-secondary flex items-center gap-2 text-sm"
+            >
+              <Bell className="w-4 h-4" />
+              Notificações
+            </Link>
+            <button
+              onClick={loadAppointments}
+              className="btn-secondary flex items-center gap-2 text-sm"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Atualizar
+            </button>
+          </div>
         </div>
 
         {/* Stats Cards */}

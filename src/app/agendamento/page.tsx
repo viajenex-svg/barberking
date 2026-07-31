@@ -108,7 +108,7 @@ export default function AgendamentoPage() {
   const handleConfirm = async () => {
     if (!selectedService || !selectedBarber || !selectedDate || !selectedTime) return;
 
-    await createAppointment({
+    const appointment = await createAppointment({
       barberId: selectedBarber.id,
       barberName: selectedBarber.name,
       serviceId: selectedService.id,
@@ -123,6 +123,23 @@ export default function AgendamentoPage() {
       status: "confirmed",
       notes,
     });
+
+    // Enviar notificação de confirmação
+    if (appointment && (appointment.clientEmail || appointment.clientPhone)) {
+      try {
+        await fetch("/api/notifications/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            appointmentId: appointment.id,
+            type: "confirmation",
+          }),
+        });
+      } catch {
+        // Notificação não crítica - não impede o fluxo
+        console.log("Notificação não pôde ser enviada (serviço não configurado)");
+      }
+    }
 
     setShowSuccess(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
