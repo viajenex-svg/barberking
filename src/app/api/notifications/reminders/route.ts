@@ -50,6 +50,8 @@ export async function GET() {
           clientTelegram: a.client_telegram || "",
           clientTelegramChatId: a.client_telegram_chat_id || "",
           clientEmail: a.client_email || "",
+          paymentStatus: a.payment_status || "unpaid",
+          paymentPixCopyPaste: a.payment_pix_copy_paste || "",
           date: a.date,
           time: a.time,
           status: a.status,

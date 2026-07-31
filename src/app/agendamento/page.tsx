@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import QRCode from "qrcode";
 import {
   Calendar,
   Scissors,
@@ -12,15 +13,25 @@ import {
   Sparkles,
   MessageSquare,
   Send,
+  QrCode,
+  Copy,
+  Check,
+  Store,
 } from "lucide-react";
 import { services, barbers, generateTimeSlots, createAppointment } from "@/lib/store";
+import {
+  getPixSettings,
+  generatePixPayload,
+  formatPixCopyPaste,
+  type PixSettings,
+} from "@/lib/pix";
 import ServiceCard from "@/components/ServiceCard";
 import BarberCard from "@/components/BarberCard";
 import ScheduleCalendar from "@/components/ScheduleCalendar";
 import TimeSlotPicker from "@/components/TimeSlotPicker";
 import type { Service, Barber } from "@/types";
 
-type Step = "service" | "barber" | "date" | "time" | "info" | "confirm";
+type Step = "service" | "barber" | "date" | "time" | "info" | "payment" | "confirm";
 
 const stepConfig: { key: Step; label: string; icon: any }[] = [
   { key: "service", label: "Serviço", icon: Scissors },
@@ -28,6 +39,7 @@ const stepConfig: { key: Step; label: string; icon: any }[] = [
   { key: "date", label: "Data", icon: Calendar },
   { key: "time", label: "Horário", icon: Clock },
   { key: "info", label: "Dados", icon: MessageSquare },
+  { key: "payment", label: "Pagamento", icon: QrCode },
 ];
 
 export default function AgendamentoPage() {
@@ -45,6 +57,11 @@ export default function AgendamentoPage() {
   const [notes, setNotes] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
   const [telegramActivationLink, setTelegramActivationLink] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"pix" | "store">("pix");
+  const [pixSettings, setPixSettings] = useState<PixSettings | null>(null);
+  const [pixPayload, setPixPayload] = useState("");
+  const [pixQrDataUrl, setPixQrDataUrl] = useState("");
+  const [pixCopied, setPixCopied] = useState(false);
   const sectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -60,6 +77,36 @@ export default function AgendamentoPage() {
     elements?.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
+
+  // Carrega as configurações do PIX (chave da barbearia)
+  useEffect(() => {
+    setPixSettings(getPixSettings());
+  }, []);
+
+  // Gera o PIX quando o cliente chega na etapa de pagamento
+  useEffect(() => {
+    if (currentStep === "payment" && selectedService && pixSettings) {
+      try {
+        const payload = generatePixPayload({
+          settings: pixSettings,
+          amount: selectedService.price,
+          txid: `bk${Date.now().toString().slice(-18)}`,
+        });
+        setPixPayload(payload);
+        // Gera o QR Code localmente (sem enviar o payload para serviços externos)
+        QRCode.toDataURL(payload, {
+          width: 220,
+          margin: 1,
+          color: { dark: "#111827", light: "#ffffff" },
+        })
+          .then((url) => setPixQrDataUrl(url))
+          .catch(() => setPixQrDataUrl(""));
+      } catch {
+        setPixPayload("");
+        setPixQrDataUrl("");
+      }
+    }
+  }, [currentStep, selectedService, pixSettings]);
 
   useEffect(() => {
     if (selectedDate && selectedBarber && selectedService) {
@@ -85,12 +132,13 @@ export default function AgendamentoPage() {
       case "time": return !!selectedTime;
       case "info":
         return clientName.trim().length >= 3 && clientEmail.includes("@");
+      case "payment": return true;
       default: return false;
     }
   };
 
   const handleNext = () => {
-    const steps: Step[] = ["service", "barber", "date", "time", "info"];
+    const steps: Step[] = ["service", "barber", "date", "time", "info", "payment"];
     const idx = steps.indexOf(currentStep);
     if (idx < steps.length - 1 && canProceed()) {
       setCurrentStep(steps[idx + 1]);
@@ -99,11 +147,30 @@ export default function AgendamentoPage() {
   };
 
   const handleBack = () => {
-    const steps: Step[] = ["service", "barber", "date", "time", "info"];
+    const steps: Step[] = ["service", "barber", "date", "time", "info", "payment"];
     const idx = steps.indexOf(currentStep);
     if (idx > 0) {
       setCurrentStep(steps[idx - 1]);
       window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const copyPix = async () => {
+    if (!pixPayload) return;
+    try {
+      await navigator.clipboard.writeText(pixPayload);
+      setPixCopied(true);
+      setTimeout(() => setPixCopied(false), 2000);
+    } catch {
+      // Fallback para navegadores sem clipboard API
+      const ta = document.createElement("textarea");
+      ta.value = pixPayload;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      setPixCopied(true);
+      setTimeout(() => setPixCopied(false), 2000);
     }
   };
 
@@ -123,6 +190,9 @@ export default function AgendamentoPage() {
       date: selectedDate,
       time: selectedTime,
       status: "confirmed",
+      // Só marca como PIX aguardando se houver payload gerado (chave configurada)
+      paymentStatus: paymentMethod === "pix" && pixPayload ? "pending" : "unpaid",
+      paymentPixCopyPaste: paymentMethod === "pix" && pixPayload ? pixPayload : "",
       notes,
     });
 
@@ -173,6 +243,10 @@ export default function AgendamentoPage() {
     setNotes("");
     setShowSuccess(false);
     setTelegramActivationLink("");
+    setPaymentMethod("pix");
+    setPixPayload("");
+    setPixQrDataUrl("");
+    setPixCopied(false);
   };
 
   if (showSuccess) {
@@ -213,7 +287,52 @@ export default function AgendamentoPage() {
                 R$ {selectedService?.price.toFixed(2).replace(".", ",")}
               </span>
             </div>
+            <div className="flex justify-between py-2">
+              <span className="text-sm text-dark-500 dark:text-dark-400">Pagamento</span>
+              <span className={`text-sm font-semibold ${
+                paymentMethod === "pix" && pixPayload
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-dark-600 dark:text-dark-300"
+              }`}>
+                {paymentMethod === "pix" && pixPayload
+                  ? "PIX (aguardando confirmação)"
+                  : "Na barbearia"}
+              </span>
+            </div>
           </div>
+
+          {/* PIX copia e cola novamente (caso o cliente não tenha copiado antes) */}
+          {paymentMethod === "pix" && pixPayload && (
+            <div className="mb-8 p-6 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/40">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shrink-0">
+                  <QrCode className="w-5 h-5 text-white" />
+                </div>
+                <div className="text-left">
+                  <h3 className="font-display font-semibold text-dark-900 dark:text-white">
+                    Pague agora com PIX 💳
+                  </h3>
+                  <p className="text-xs text-dark-500 dark:text-dark-400">
+                    Use o QR Code da etapa anterior ou copie o código abaixo no app do seu banco.
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={copyPix}
+                className="btn-primary w-full flex items-center justify-center gap-2 text-sm"
+              >
+                {pixCopied ? (
+                  <Check className="w-4 h-4" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
+                {pixCopied ? "PIX copiado!" : "Copiar código PIX"}
+              </button>
+              <p className="text-[10px] text-dark-400 dark:text-dark-500 mt-2 break-all leading-relaxed text-center">
+                {formatPixCopyPaste(pixPayload)}
+              </p>
+            </div>
+          )}
 
           {/* Ativar notificações no Telegram */}
           {telegramActivationLink && (
@@ -413,6 +532,145 @@ export default function AgendamentoPage() {
             </div>
           )}
 
+          {/* Step 6: Pagamento */}
+          {currentStep === "payment" && (
+            <div className="space-y-8 max-w-lg mx-auto">
+              <div className="text-center">
+                <h2 className="text-2xl font-display font-bold text-dark-900 dark:text-white mb-2">
+                  Pagamento
+                </h2>
+                <p className="text-dark-500 dark:text-dark-400">
+                  Escolha como deseja pagar o serviço.
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                {/* Opção PIX */}
+                <button
+                  onClick={() => setPaymentMethod("pix")}
+                  className={`w-full text-left p-6 rounded-2xl border-2 transition-all duration-300 ${
+                    paymentMethod === "pix"
+                      ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/20 shadow-lg shadow-emerald-500/10"
+                      : "border-dark-200 dark:border-dark-700 bg-white dark:bg-dark-800 hover:border-emerald-400"
+                  }`}
+                >
+                  <div className="flex items-center gap-4">
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
+                      paymentMethod === "pix"
+                        ? "bg-gradient-to-br from-emerald-500 to-green-600 text-white"
+                        : "bg-dark-100 dark:bg-dark-700 text-dark-500"
+                    }`}>
+                      <QrCode className="w-6 h-6" />
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-dark-900 dark:text-white">
+                        Pagar com PIX agora
+                      </h3>
+                      <p className="text-xs text-dark-500 dark:text-dark-400">
+                        {pixSettings
+                          ? "Escaneie o QR Code ou use o copia e cola no app do seu banco."
+                          : "Pagamento via PIX em breve — escolha esta opção e pague na barbearia."}
+                      </p>
+                    </div>
+                    <div className={`w-5 h-5 rounded-full border-2 shrink-0 ${
+                      paymentMethod === "pix"
+                        ? "border-emerald-500 bg-emerald-500"
+                        : "border-dark-300"
+                    }`}>
+                      {paymentMethod === "pix" && (
+                        <Check className="w-3.5 h-3.5 text-white m-auto" />
+                      )}
+                    </div>
+                  </div>
+
+                  {paymentMethod === "pix" && pixSettings && pixPayload && (
+                    <div className="mt-5 p-4 rounded-xl bg-white dark:bg-dark-900/60 border border-emerald-100 dark:border-emerald-900/40">
+                      <div className="flex flex-col sm:flex-row items-center gap-6">
+                        <div className="bg-white p-3 rounded-xl shadow-sm shrink-0">
+                          {pixQrDataUrl ? (
+                            <img
+                              src={pixQrDataUrl}
+                              alt="QR Code PIX"
+                              width={220}
+                              height={220}
+                              className="rounded-lg"
+                            />
+                          ) : (
+                            <div className="w-[220px] h-[220px] flex items-center justify-center text-xs text-dark-400 bg-dark-50 dark:bg-dark-800 rounded-lg">
+                              Gerando QR Code...
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex-1 w-full min-w-0">
+                          <p className="text-sm font-semibold text-dark-900 dark:text-white mb-1">
+                            {selectedService?.name}
+                          </p>
+                          <p className="text-2xl font-display font-bold text-emerald-600 dark:text-emerald-400 mb-3">
+                            R$ {selectedService?.price.toFixed(2).replace(".", ",")}
+                          </p>
+                          <button
+                            onClick={copyPix}
+                            className="btn-secondary text-xs w-full flex items-center justify-center gap-2"
+                          >
+                            {pixCopied ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-500" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                            {pixCopied ? "PIX copiado!" : "Copiar código PIX"}
+                          </button>
+                          <p className="text-[10px] text-dark-400 dark:text-dark-500 mt-2 break-all leading-relaxed">
+                            {formatPixCopyPaste(pixPayload)}
+                          </p>
+                        </div>
+                      </div>
+                      <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-3 text-center">
+                        Após pagar, clique em <strong>Confirmar Agendamento</strong>.
+                      </p>
+                    </div>
+                  )}
+                </button>
+
+                {/* Opção pagar na barbearia */}
+                <button
+                  onClick={() => setPaymentMethod("store")}
+                  className={`w-full text-left p-6 rounded-2xl border-2 transition-all duration-300 ${
+                    paymentMethod === "store"
+                      ? "border-barber-500 bg-barber-50 dark:bg-barber-950/20 shadow-lg shadow-barber-500/10"
+                      : "border-dark-200 dark:border-dark-700 bg-white dark:bg-dark-800 hover:border-barber-400"
+                  }`}
+                >
+                  <div className="flex items-center gap-4">
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
+                      paymentMethod === "store"
+                        ? "bg-gradient-to-br from-barber-500 to-amber-600 text-white"
+                        : "bg-dark-100 dark:bg-dark-700 text-dark-500"
+                    }`}>
+                      <Store className="w-6 h-6" />
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-dark-900 dark:text-white">
+                        Pagar na barbearia
+                      </h3>
+                      <p className="text-xs text-dark-500 dark:text-dark-400">
+                        Dinheiro, cartão ou PIX na hora do atendimento.
+                      </p>
+                    </div>
+                    <div className={`w-5 h-5 rounded-full border-2 shrink-0 ${
+                      paymentMethod === "store"
+                        ? "border-barber-500 bg-barber-500"
+                        : "border-dark-300"
+                    }`}>
+                      {paymentMethod === "store" && (
+                        <Check className="w-3.5 h-3.5 text-white m-auto" />
+                      )}
+                    </div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Step 5: Client Info */}
           {currentStep === "info" && (
             <div className="space-y-8 max-w-lg mx-auto">
@@ -524,7 +782,7 @@ export default function AgendamentoPage() {
             ) : (
               <div />
             )}
-            {currentStep === "info" ? (
+            {currentStep === "payment" ? (
               <button
                 onClick={handleConfirm}
                 disabled={!canProceed()}
@@ -539,7 +797,7 @@ export default function AgendamentoPage() {
                 disabled={!canProceed()}
                 className="btn-primary"
               >
-                Continuar
+                {currentStep === "info" ? "Ir para Pagamento" : "Continuar"}
               </button>
             )}
           </div>

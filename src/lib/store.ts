@@ -67,6 +67,8 @@ export async function getAppointments(): Promise<Appointment[]> {
           clientTelegram: a.client_telegram || "",
           clientTelegramChatId: a.client_telegram_chat_id || "",
           clientEmail: a.client_email || "",
+          paymentStatus: a.payment_status || "unpaid",
+          paymentPixCopyPaste: a.payment_pix_copy_paste || "",
           date: a.date,
           time: a.time,
           status: a.status,
@@ -99,6 +101,8 @@ export async function createAppointment(
           client_telegram: appointment.clientTelegram || "",
           client_telegram_chat_id: appointment.clientTelegramChatId || "",
           client_email: appointment.clientEmail,
+          payment_status: appointment.paymentStatus || "unpaid",
+          payment_pix_copy_paste: appointment.paymentPixCopyPaste || "",
           date: appointment.date,
           time: appointment.time,
           status: appointment.status || "confirmed",
@@ -120,6 +124,8 @@ export async function createAppointment(
           clientTelegram: data.client_telegram || "",
           clientTelegramChatId: data.client_telegram_chat_id || "",
           clientEmail: data.client_email || "",
+          paymentStatus: data.payment_status || "unpaid",
+          paymentPixCopyPaste: data.payment_pix_copy_paste || "",
           date: data.date,
           time: data.time,
           status: data.status,
@@ -171,6 +177,8 @@ export async function updateAppointmentStatus(
           clientTelegram: data.client_telegram || "",
           clientTelegramChatId: data.client_telegram_chat_id || "",
           clientEmail: data.client_email || "",
+          paymentStatus: data.payment_status || "unpaid",
+          paymentPixCopyPaste: data.payment_pix_copy_paste || "",
           date: data.date,
           time: data.time,
           status: data.status,
@@ -188,6 +196,58 @@ export async function updateAppointmentStatus(
   const index = localAppts.findIndex((a) => a.id === id);
   if (index === -1) return null;
   localAppts[index].status = status;
+  setStoredLocal(localAppts);
+  return localAppts[index];
+}
+
+/**
+ * Atualiza o status de pagamento de um agendamento (PIX).
+ */
+export async function updateAppointmentPayment(
+  id: string,
+  paymentStatus: Appointment["paymentStatus"]
+): Promise<Appointment | null> {
+  if (isSupabaseAvailable() && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("appointments")
+        .update({ payment_status: paymentStatus })
+        .eq("id", id)
+        .select()
+        .single();
+
+      if (!error && data) {
+        return {
+          id: data.id,
+          barberId: data.barber_id,
+          barberName: data.barber_name,
+          serviceId: data.service_id,
+          serviceName: data.service_name,
+          servicePrice: Number(data.service_price),
+          serviceDuration: data.service_duration,
+          clientName: data.client_name,
+          clientTelegram: data.client_telegram || "",
+          clientTelegramChatId: data.client_telegram_chat_id || "",
+          clientEmail: data.client_email || "",
+          paymentStatus: data.payment_status || "unpaid",
+          paymentPixCopyPaste: data.payment_pix_copy_paste || "",
+          date: data.date,
+          time: data.time,
+          status: data.status,
+          notes: data.notes || "",
+          createdAt: data.created_at,
+        };
+      }
+    } catch {
+      // Fall through to localStorage
+    }
+  }
+
+  // Fallback to localStorage
+  const localAppts = getStoredLocal();
+  const index = localAppts.findIndex((a) => a.id === id);
+  if (index === -1) return null;
+  localAppts[index].paymentStatus = paymentStatus;
   setStoredLocal(localAppts);
   return localAppts[index];
 }
@@ -249,6 +309,8 @@ export async function generateTimeSlots(
           clientTelegram: a.client_telegram || "",
           clientTelegramChatId: a.client_telegram_chat_id || "",
           clientEmail: a.client_email || "",
+          paymentStatus: a.payment_status || "unpaid",
+          paymentPixCopyPaste: a.payment_pix_copy_paste || "",
           date: a.date,
           time: a.time,
           status: a.status,

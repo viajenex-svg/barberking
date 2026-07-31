@@ -22,6 +22,7 @@ import {
 import {
   getAppointments,
   updateAppointmentStatus,
+  updateAppointmentPayment,
   deleteAppointment,
   barbers,
   services,
@@ -33,6 +34,12 @@ const statusConfig = {
   confirmed: { label: "Confirmado", color: "bg-emerald-500", textColor: "text-emerald-700 dark:text-emerald-400", bgColor: "bg-emerald-50 dark:bg-emerald-950/30" },
   completed: { label: "Concluído", color: "bg-blue-500", textColor: "text-blue-700 dark:text-blue-400", bgColor: "bg-blue-50 dark:bg-blue-950/30" },
   cancelled: { label: "Cancelado", color: "bg-red-500", textColor: "text-red-700 dark:text-red-400", bgColor: "bg-red-50 dark:bg-red-950/30" },
+};
+
+const paymentConfig = {
+  unpaid: { label: "Pendente", textColor: "text-dark-500 dark:text-dark-400", bgColor: "bg-dark-100 dark:bg-dark-800" },
+  pending: { label: "PIX aguardando", textColor: "text-amber-700 dark:text-amber-400", bgColor: "bg-amber-50 dark:bg-amber-950/30" },
+  paid: { label: "Pago ✓", textColor: "text-emerald-700 dark:text-emerald-400", bgColor: "bg-emerald-50 dark:bg-emerald-950/30" },
 };
 
 function initSampleData() {
@@ -74,6 +81,11 @@ export default function AdminPage() {
       await deleteAppointment(id);
       loadAppointments();
     }
+  };
+
+  const handleConfirmPayment = async (id: string) => {
+    await updateAppointmentPayment(id, "paid");
+    loadAppointments();
   };
 
   const filteredAppointments = appointments.filter((apt) => {
@@ -265,6 +277,27 @@ export default function AdminPage() {
                       <span className={`px-3 py-1 rounded-lg text-xs font-semibold ${status.bgColor} ${status.textColor}`}>
                         {status.label}
                       </span>
+
+                      {/* Status de pagamento PIX */}
+                      {apt.paymentStatus && apt.paymentStatus !== "unpaid" && (
+                        <span className={`px-3 py-1 rounded-lg text-xs font-semibold ${
+                          (paymentConfig[apt.paymentStatus as keyof typeof paymentConfig] || paymentConfig.unpaid).bgColor
+                        } ${
+                          (paymentConfig[apt.paymentStatus as keyof typeof paymentConfig] || paymentConfig.unpaid).textColor
+                        }`}>
+                          {(paymentConfig[apt.paymentStatus as keyof typeof paymentConfig] || paymentConfig.unpaid).label}
+                        </span>
+                      )}
+
+                      {apt.paymentStatus === "pending" && (
+                        <button
+                          onClick={() => handleConfirmPayment(apt.id)}
+                          className="p-2 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 transition-colors"
+                          title="Confirmar pagamento PIX"
+                        >
+                          <CheckCircle className="w-4 h-4" />
+                        </button>
+                      )}
 
                       {apt.status === "confirmed" && (
                         <div className="flex gap-1">

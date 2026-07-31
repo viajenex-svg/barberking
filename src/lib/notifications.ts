@@ -120,7 +120,32 @@ function buildConfirmationEmailHtml(apt: Appointment): string {
                     <span style="font-size:16px;font-weight:700;color:#c2410c">${formatPrice(apt.servicePrice)}</span>
                   </td>
                 </tr>
+                <tr>
+                  <td style="padding:8px 0">
+                    <span style="font-size:12px;color:#9ca3af;display:block">Pagamento</span>
+                    <span style="font-size:14px;font-weight:600;color:${apt.paymentStatus === "pending" ? "#b45309" : apt.paymentStatus === "paid" ? "#047857" : "#111827"}">${paymentLine(apt)}</span>
+                  </td>
+                </tr>
               </table>
+
+              <!-- PIX pendente -->
+              ${
+                apt.paymentStatus === "pending" && apt.paymentPixCopyPaste
+                  ? `<table width="100%" cellpadding="0" cellspacing="0" style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:16px;margin-bottom:24px">
+                <tr>
+                  <td style="text-align:center">
+                    <p style="font-size:13px;color:#92400e;margin:0 0 8px"><strong>💳 PIX aguardando confirmação</strong></p>
+                    <p style="font-size:12px;color:#92400e;margin:0 0 12px">Pague pelo app do seu banco usando o código abaixo (copia e cola). Assim que o pagamento for confirmado, avisaremos você.</p>
+                    <table width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px dashed #d97706;border-radius:8px;padding:12px">
+                      <tr>
+                        <td style="font-size:11px;color:#78350f;word-break:break-all;font-family:monospace">${apt.paymentPixCopyPaste}</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>`
+                  : ""
+              }
 
               <!-- Ativar Telegram -->
               ${
@@ -247,6 +272,12 @@ function buildReminderEmailHtml(apt: Appointment): string {
 
 // ==================== TELEGRAM (Bot API) ====================
 
+function paymentLine(apt: Appointment): string {
+  if (apt.paymentStatus === "paid") return "💳 Pago via PIX ✓";
+  if (apt.paymentStatus === "pending") return "💳 PIX aguardando confirmação";
+  return "💳 Pagamento na barbearia";
+}
+
 function buildConfirmationTelegram(apt: Appointment): string {
   const clientTag = apt.clientTelegram ? ` (@${escapeHtml(apt.clientTelegram.replace("@", ""))})` : "";
   return `✅ <b>Agendamento Confirmado - ${escapeHtml(BARBER_SHOP_NAME)}</b> 🪒
@@ -260,6 +291,7 @@ Olá <b>${escapeHtml(apt.clientName)}</b>${clientTag}! Seu horário foi reservad
 ┃ 📅 Data: ${formatDate(apt.date)}
 ┃ ⏰ Horário: ${apt.time}h
 ┃ 💰 Valor: ${formatPrice(apt.servicePrice)}
+┃ ${paymentLine(apt)}
 ┗━━━━━━━━━━━━━━━━━━━━
 
 🔔 Enviaremos um lembrete 24h antes.

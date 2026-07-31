@@ -13,7 +13,9 @@ import {
   Smartphone,
   Bot,
   ExternalLink,
+  QrCode,
 } from "lucide-react";
+import { getPixSettings, savePixSettings } from "@/lib/pix";
 
 interface ConfigStatus {
   emailConfigured: boolean;
@@ -43,6 +45,10 @@ export default function ConfiguracoesPage() {
   const [runningCron, setRunningCron] = useState(false);
   const [webhookResult, setWebhookResult] = useState<any>(null);
   const [settingWebhook, setSettingWebhook] = useState(false);
+  const [pixKey, setPixKey] = useState("");
+  const [pixName, setPixName] = useState("");
+  const [pixCity, setPixCity] = useState("");
+  const [pixSaved, setPixSaved] = useState(false);
 
   useEffect(() => {
     loadConfig();
@@ -101,6 +107,26 @@ export default function ConfiguracoesPage() {
       setWebhookResult({ success: false, error: "Erro ao registrar o webhook" });
     }
     setSettingWebhook(false);
+  };
+
+  const loadPixSettings = () => {
+    const pix = getPixSettings();
+    if (pix) {
+      setPixKey(pix.key);
+      setPixName(pix.name);
+      setPixCity(pix.city);
+    }
+  };
+
+  useEffect(() => {
+    loadPixSettings();
+  }, [config]);
+
+  const handleSavePix = () => {
+    if (!pixKey.trim() || !pixName.trim() || !pixCity.trim()) return;
+    savePixSettings({ key: pixKey.trim(), name: pixName.trim(), city: pixCity.trim() });
+    setPixSaved(true);
+    setTimeout(() => setPixSaved(false), 2500);
   };
 
   const handleRunCron = async () => {
@@ -373,6 +399,86 @@ export default function ConfiguracoesPage() {
               </div>
             </div>
           )}
+        </div>
+
+        {/* Pagamento PIX */}
+        <div className="card p-6 mb-8">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center">
+              <QrCode className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <h2 className="text-lg font-display font-semibold text-dark-900 dark:text-white">
+                Pagamento PIX 💚
+              </h2>
+              <p className="text-sm text-dark-500 dark:text-dark-400">
+                Configure a chave PIX da barbearia para receber pagamentos online — 100% grátis.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-3 gap-4 mb-4">
+            <div>
+              <label className="block text-sm font-medium text-dark-700 dark:text-dark-300 mb-1.5">
+                Chave PIX *
+              </label>
+              <input
+                type="text"
+                placeholder="CPF, CNPJ, email, celular ou chave aleatória"
+                value={pixKey}
+                onChange={(e) => setPixKey(e.target.value)}
+                className="input-field"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-dark-700 dark:text-dark-300 mb-1.5">
+                Nome do recebedor *
+              </label>
+              <input
+                type="text"
+                placeholder="BARBERKING"
+                value={pixName}
+                onChange={(e) => setPixName(e.target.value)}
+                className="input-field"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-dark-700 dark:text-dark-300 mb-1.5">
+                Cidade *
+              </label>
+              <input
+                type="text"
+                placeholder="SAO PAULO"
+                value={pixCity}
+                onChange={(e) => setPixCity(e.target.value)}
+                className="input-field"
+              />
+            </div>
+          </div>
+
+          <button
+            onClick={handleSavePix}
+            disabled={!pixKey.trim() || !pixName.trim() || !pixCity.trim()}
+            className="btn-primary flex items-center gap-2"
+          >
+            {pixSaved ? (
+              <CheckCircle className="w-4 h-4" />
+            ) : (
+              <QrCode className="w-4 h-4" />
+            )}
+            {pixSaved ? "PIX salvo! ✓" : "Salvar chave PIX"}
+          </button>
+
+          <div className="mt-4 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30">
+            <p className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+              <CheckCircle className="w-4 h-4 shrink-0" />
+              <span>
+                O cliente verá um <strong>QR Code PIX</strong> na etapa de pagamento do agendamento,
+                com o valor exato do serviço. Você confirma o recebimento no Dashboard.
+                <strong> Sem taxas e sem gateway — o PIX vai direto para a sua conta.</strong>
+              </span>
+            </p>
+          </div>
         </div>
 
         {/* Lembretes Automáticos */}

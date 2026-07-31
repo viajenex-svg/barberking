@@ -37,6 +37,8 @@ export interface Appointment {
   date: string;
   time: string;
   status: "confirmed" | "cancelled" | "completed";
+  paymentStatus?: "unpaid" | "pending" | "paid";
+  paymentPixCopyPaste?: string;
   notes?: string;
   createdAt: string;
 }
