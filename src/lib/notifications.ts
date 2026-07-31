@@ -26,6 +26,9 @@ const SUPABASE_CONFIGURED =
 
 const FROM_EMAIL =
   process.env.NOTIFICATION_FROM_EMAIL || "naoresponda@barberking.com.br";
+// Email do ADM/dono da barbearia para receber avisos de novos cadastros
+const ADMIN_NOTIFICATION_EMAIL =
+  process.env.ADMIN_NOTIFICATION_EMAIL || "";
 // URL pública da app (usada em links e imagens dos emails)
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://barberking-wheat.vercel.app";
 const BARBER_SHOP_NAME = "BarberKing";
@@ -476,7 +479,6 @@ async function sendTelegram(message: string, chatId?: string) {
 }
 
 // ==================== ENVIO DE EMAIL (Resend) ====================
-
 async function sendEmailViaResend(to: string, subject: string, html: string) {
   if (!RESEND_API_KEY) {
     console.log("[Notificações] Resend não configurado. Simulando envio de email.");
@@ -545,6 +547,117 @@ export async function sendWelcomeEmail(
   if (!result.email.success) result.success = false;
 
   return result;
+}
+
+/**
+ * Avisa o ADM/dono da barbearia quando um novo cliente se cadastra
+ * (login Google com conta nova). Envia Telegram para o chat da
+ * barbearia + email para ADMIN_NOTIFICATION_EMAIL (se configurado).
+ */
+export async function sendAdminSignupAlert(
+  clientName: string,
+  clientEmail: string
+): Promise<NotificationResult> {
+  const result: NotificationResult = { success: true };
+  const safeName = escapeHtml(clientName || "Cliente");
+  const safeEmail = escapeHtml(clientEmail || "(sem email)");
+
+  // Telegram para o chat da barbearia (ADM)
+  console.log("[Notificações] Avisando ADM sobre novo cadastro (Telegram)...");
+  result.telegram = await sendTelegram(
+    `🆕 <b>Novo Cadastro - ${escapeHtml(BARBER_SHOP_NAME)}</b> 🎉
+
+` +
+      `👤 <b>Nome:</b> ${safeName}
+` +
+      `📧 <b>Email:</b> ${safeEmail}
+
+` +
+      `💈 Um novo cliente acabou de se cadastrar no site!`
+  );
+  if (result.telegram && !result.telegram.success) result.success = false;
+
+  // Email para o ADM (opcional — só envia se ADMIN_NOTIFICATION_EMAIL estiver definido)
+  if (ADMIN_NOTIFICATION_EMAIL) {
+    console.log(`[Notificações] Avisando ADM por email (${ADMIN_NOTIFICATION_EMAIL})...`);
+    result.email = await sendEmailViaResend(
+      ADMIN_NOTIFICATION_EMAIL,
+      `🆕 Novo cadastro no site ${BARBER_SHOP_NAME}: ${clientName || "Cliente"}`,
+      buildAdminSignupEmailHtml(clientName, clientEmail)
+    );
+    if (result.email && !result.email.success) result.success = false;
+  }
+
+  return result;
+}
+
+function buildAdminSignupEmailHtml(clientName: string, clientEmail: string): string {
+  const safeName = escapeHtml(clientName || "Cliente");
+  const safeEmail = escapeHtml(clientEmail || "—");
+  return `
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+  <table width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td align="center" style="padding:40px 16px">
+        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08)">
+          <tr>
+            <td style="background:linear-gradient(135deg,#c2410c,#d97706);padding:32px;text-align:center">
+              <img src="${APP_URL}/logo.png" width="64" height="64" alt="${BARBER_SHOP_NAME}" style="border-radius:12px;margin-bottom:8px" />
+              <h1 style="color:#ffffff;font-size:24px;font-weight:700;margin:0;font-family:Georgia,serif">${BARBER_SHOP_NAME}</h1>
+              <p style="color:#fef3c7;font-size:14px;margin:4px 0 0">Aviso do Admin</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px">
+              <div style="text-align:center;margin-bottom:24px">
+                <div style="width:64px;height:64px;border-radius:50%;background:#d1fae5;display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px">
+                  <span style="font-size:32px">🆕</span>
+                </div>
+                <h2 style="font-size:20px;font-weight:700;color:#111827;margin:0 0 4px">Novo cadastro no site!</h2>
+                <p style="font-size:14px;color:#6b7280;margin:0">Um novo cliente acabou de se registrar.</p>
+              </div>
+              <table width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;border-radius:12px;padding:20px;margin-bottom:24px">
+                <tr>
+                  <td style="padding:8px 0;border-bottom:1px solid #e5e7eb">
+                    <span style="font-size:12px;color:#9ca3af;display:block">👤 Nome</span>
+                    <span style="font-size:14px;font-weight:600;color:#111827">${safeName}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0">
+                    <span style="font-size:12px;color:#9ca3af;display:block">📧 Email</span>
+                    <span style="font-size:14px;font-weight:600;color:#111827">${safeEmail}</span>
+                  </td>
+                </tr>
+              </table>
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px">
+                <tr>
+                  <td style="text-align:center">
+                    <a href="${APP_URL}/admin" style="display:inline-block;background:linear-gradient(135deg,#c2410c,#d97706);color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:10px;font-size:15px;font-weight:600">Ver painel do Admin</a>
+                  </td>
+                </tr>
+              </table>
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="text-align:center;border-top:1px solid #e5e7eb;padding-top:16px">
+                    <p style="font-size:12px;color:#9ca3af;margin:0">📍 ${BARBER_SHOP_ADDRESS}</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
 }
 
 export async function sendConfirmation(apt: Appointment): Promise<NotificationResult> {

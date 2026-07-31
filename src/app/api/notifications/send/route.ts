@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { sendConfirmation, sendReminder, sendWelcomeEmail, getNotificationConfig } from "@/lib/notifications";
+import { sendConfirmation, sendReminder, sendWelcomeEmail, sendAdminSignupAlert, getNotificationConfig } from "@/lib/notifications";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { appointmentId, type = "confirmation", testMode } = body;
 
-    if (!appointmentId && !testMode && type !== "welcome") {
+    if (!appointmentId && !testMode && type !== "welcome" && type !== "admin_signup") {
       return NextResponse.json(
         { success: false, error: "appointmentId é obrigatório" },
         { status: 400 }
@@ -28,6 +28,21 @@ export async function POST(request: NextRequest) {
         );
       }
       const result = await sendWelcomeEmail(clientName, clientEmail);
+      return NextResponse.json({
+        success: result.success,
+        data: {
+          type,
+          notification: result,
+          config: getNotificationConfig(),
+        },
+      });
+    }
+
+    // Aviso ao ADM: novo cadastro no site (Telegram da barbearia + email)
+    if (type === "admin_signup") {
+      const clientName = body.clientName || "Cliente";
+      const clientEmail = body.clientEmail || "";
+      const result = await sendAdminSignupAlert(clientName, clientEmail);
       return NextResponse.json({
         success: result.success,
         data: {

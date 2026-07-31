@@ -50,11 +50,12 @@ function AuthCallbackContent() {
           const lastSignIn = u.last_sign_in_at ? new Date(u.last_sign_in_at).getTime() : null;
           const isNewUser = !!(createdAt && lastSignIn && Math.abs(createdAt - lastSignIn) < 30_000);
           if (isNewUser) {
+            // Aviso para o ADM (Telegram da barbearia + email) quando alguém se cadastra
             fetch("/api/notifications/send", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                type: "welcome",
+                type: "admin_signup",
                 clientName: u.user_metadata?.full_name || u.user_metadata?.name || u.email?.split("@")[0] || "Cliente",
                 clientEmail: u.email || "",
               }),
