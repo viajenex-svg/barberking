@@ -444,7 +444,7 @@ async function sendWhatsApp(to: string, message: string): Promise<{
     case "walink":
     default: {
       // wa.me link - 100% gratuito, só abre o WhatsApp do cliente
-      console.log("[WhatsApp] Usando link wa.me (grátis):", formattedPhone);
+      console.log("[WhatsApp] Usando link wa.me (grátis):", formatPhone(to));
       return {
         success: true,
         simulated: true,
