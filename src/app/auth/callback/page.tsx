@@ -43,6 +43,23 @@ function AuthCallbackContent() {
         const { data } = await supabase!.auth.getSession();
         if (data.session?.user) {
           setState("success");
+          // Se é um cadastro novo (criado agora), envia o email de boas-vindas
+          const u = data.session.user;
+          // Só envia boas-vindas se for um cadastro realmente novo (evita reenvio em logins)
+          const createdAt = u.created_at ? new Date(u.created_at).getTime() : null;
+          const lastSignIn = u.last_sign_in_at ? new Date(u.last_sign_in_at).getTime() : null;
+          const isNewUser = !!(createdAt && lastSignIn && Math.abs(createdAt - lastSignIn) < 30_000);
+          if (isNewUser) {
+            fetch("/api/notifications/send", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                type: "welcome",
+                clientName: u.user_metadata?.full_name || u.user_metadata?.name || u.email?.split("@")[0] || "Cliente",
+                clientEmail: u.email || "",
+              }),
+            }).catch(() => {});
+          }
           setTimeout(() => router.replace("/agendamento"), 1200);
           return;
         }

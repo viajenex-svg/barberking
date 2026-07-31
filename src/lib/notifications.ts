@@ -191,6 +191,119 @@ function buildConfirmationEmailHtml(apt: Appointment): string {
 </html>`;
 }
 
+function buildWelcomeEmailHtml(clientName: string): string {
+  // Nome vem do perfil Google (controlado pelo usuário) — escapar para evitar XSS no email
+  const firstName = escapeHtml(clientName.trim().split(/\s+/)[0] || "");
+  return `
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
+  <table width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td align="center" style="padding:40px 16px">
+        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.08)">
+
+          <!-- Header -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#c2410c,#d97706);padding:32px;text-align:center">
+              <img src="https://cdn-icons-png.flaticon.com/512/3265/3265330.png" width="64" height="64" alt="✂️" style="margin-bottom:8px" />
+              <h1 style="color:#ffffff;font-size:24px;font-weight:700;margin:0;font-family:Georgia,serif">${BARBER_SHOP_NAME}</h1>
+              <p style="color:#fef3c7;font-size:14px;margin:4px 0 0">Barbearia Premium</p>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding:32px">
+              <div style="text-align:center;margin-bottom:24px">
+                <div style="width:72px;height:72px;border-radius:50%;background:#d1fae5;display:inline-flex;align-items:center;justify-content:center;margin-bottom:16px">
+                  <span style="font-size:36px">🎉</span>
+                </div>
+                <h2 style="font-size:22px;font-weight:700;color:#111827;margin:0 0 4px">Cadastro realizado com sucesso!</h2>
+                <p style="font-size:14px;color:#6b7280;margin:0">Bem-vindo(a) à família ${BARBER_SHOP_NAME}</p>
+              </div>
+
+              ${firstName ? `<table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px">
+                <tr>
+                  <td style="text-align:center">
+                    <p style="font-size:16px;color:#111827;margin:0">Olá, <strong>${firstName}</strong>! 👋</p>
+                  </td>
+                </tr>
+              </table>` : ""}
+
+              <table width="100%" cellpadding="0" cellspacing="0" style="background:#f9fafb;border-radius:12px;padding:20px;margin-bottom:24px">
+                <tr>
+                  <td style="padding:4px 0">
+                    <p style="font-size:14px;color:#4b5563;margin:0 0 12px;line-height:1.6">
+                      Seu cadastro foi criado com sucesso. Agora você pode aproveitar tudo o que preparamos para você:
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0;border-bottom:1px solid #e5e7eb">
+                    <span style="font-size:14px;color:#111827">✂️ <strong>Agende seu horário online</strong> em poucos cliques</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0;border-bottom:1px solid #e5e7eb">
+                    <span style="font-size:14px;color:#111827">💳 <strong>Pague com PIX</strong> direto pela página de agendamento</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0;border-bottom:1px solid #e5e7eb">
+                    <span style="font-size:14px;color:#111827">📲 <strong>Receba lembretes</strong> por email e Telegram</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 0">
+                    <span style="font-size:14px;color:#111827">🪒 <strong>Equipe de barbeiros expert</strong> pronta para você</span>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- CTA -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px">
+                <tr>
+                  <td style="text-align:center">
+                    <a href="https://barberking-wheat.vercel.app/agendamento" style="display:inline-block;background:linear-gradient(135deg,#c2410c,#d97706);color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:10px;font-size:15px;font-weight:600">Agendar meu horário</a>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Info -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="background:#fef3c7;border-radius:12px;padding:16px;margin-bottom:24px">
+                <tr>
+                  <td>
+                    <p style="font-size:13px;color:#92400e;margin:0">
+                      ✨ <strong>Dica:</strong> ative as notificações no Telegram após o agendamento
+                      e receba todos os avisos direto no seu celular.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="text-align:center;border-top:1px solid #e5e7eb;padding-top:16px">
+                    <p style="font-size:12px;color:#9ca3af;margin:0 0 4px">📍 ${BARBER_SHOP_ADDRESS}</p>
+                    <p style="font-size:12px;color:#9ca3af;margin:0">Qualquer dúvida, responda este email ou chame no Telegram.</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
 function buildReminderEmailHtml(apt: Appointment): string {
   return `
 <!DOCTYPE html>
@@ -407,6 +520,29 @@ export interface NotificationResult {
   email?: { success: boolean; simulated?: boolean; id?: string; error?: string };
   telegram?: { success: boolean; simulated?: boolean; id?: string; error?: string };
   telegramClient?: { success: boolean; simulated?: boolean; id?: string; error?: string };
+}
+
+/** Envia o email de boas-vindas após o cadastro do cliente */
+export async function sendWelcomeEmail(
+  clientName: string,
+  clientEmail: string
+): Promise<NotificationResult> {
+  const result: NotificationResult = { success: true };
+
+  if (!clientEmail) {
+    result.success = false;
+    return result;
+  }
+
+  console.log(`[Notificações] Enviando boas-vindas por email para ${clientEmail}...`);
+  result.email = await sendEmailViaResend(
+    clientEmail,
+    `Bem-vindo(a) ao ${BARBER_SHOP_NAME}! 🎉`,
+    buildWelcomeEmailHtml(clientName || "Cliente")
+  );
+  if (!result.email.success) result.success = false;
+
+  return result;
 }
 
 export async function sendConfirmation(apt: Appointment): Promise<NotificationResult> {

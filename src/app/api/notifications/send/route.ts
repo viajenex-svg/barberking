@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { sendConfirmation, sendReminder, getNotificationConfig } from "@/lib/notifications";
+import { sendConfirmation, sendReminder, sendWelcomeEmail, getNotificationConfig } from "@/lib/notifications";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
@@ -10,11 +10,32 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { appointmentId, type = "confirmation", testMode } = body;
 
-    if (!appointmentId && !testMode) {
+    if (!appointmentId && !testMode && type !== "welcome") {
       return NextResponse.json(
         { success: false, error: "appointmentId é obrigatório" },
         { status: 400 }
       );
+    }
+
+    // Email de boas-vindas: não precisa de agendamento, só nome + email
+    if (type === "welcome") {
+      const clientName = body.clientName || "Cliente";
+      const clientEmail = body.clientEmail || "";
+      if (!clientEmail) {
+        return NextResponse.json(
+          { success: false, error: "clientEmail é obrigatório para o boas-vindas" },
+          { status: 400 }
+        );
+      }
+      const result = await sendWelcomeEmail(clientName, clientEmail);
+      return NextResponse.json({
+        success: result.success,
+        data: {
+          type,
+          notification: result,
+          config: getNotificationConfig(),
+        },
+      });
     }
 
     // Fetch appointment data
