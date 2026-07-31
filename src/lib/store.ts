@@ -379,7 +379,9 @@ export async function generateTimeSlots(
     );
   }
 
-  const dayOfWeek = new Date(date).getDay();
+  // T12:00:00 evita off-by-one: new Date('YYYY-MM-DD') é meia-noite UTC e
+  // getDay() pode cair no dia anterior em fusos negativos (ex: Brasil)
+  const dayOfWeek = new Date(date + "T12:00:00").getDay();
   if (dayOfWeek === 0) return [];
 
   const closeHour = dayOfWeek === 6 ? 17 : CLOSING_TIME;

@@ -258,7 +258,7 @@ export default function AdminPage() {
                       <Clock className="w-4 h-4 text-barber-500 shrink-0" />
                       <div>
                         <div className="text-sm font-medium text-dark-900 dark:text-white">{apt.time}</div>
-                        <div className="text-xs text-dark-400">{new Date(apt.date).toLocaleDateString("pt-BR")}</div>
+                        <div className="text-xs text-dark-400">{new Date(apt.date + "T12:00:00").toLocaleDateString("pt-BR")}</div>
                       </div>
                     </div>
 

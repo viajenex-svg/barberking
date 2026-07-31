@@ -288,7 +288,7 @@ export default function AgendamentoPage() {
             <div className="flex justify-between py-2 border-b border-dark-100 dark:border-dark-800">
               <span className="text-sm text-dark-500 dark:text-dark-400">Data</span>
               <span className="text-sm font-semibold text-dark-900 dark:text-white">
-                {new Date(selectedDate!).toLocaleDateString("pt-BR")}
+                {new Date(selectedDate! + "T12:00:00").toLocaleDateString("pt-BR")}
               </span>
             </div>
             <div className="flex justify-between py-2 border-b border-dark-100 dark:border-dark-800">
@@ -742,7 +742,7 @@ export default function AgendamentoPage() {
                   <div className="flex justify-between text-sm">
                     <span className="text-dark-500 dark:text-dark-400">Data</span>
                     <span className="font-semibold text-dark-900 dark:text-white">
-                      {selectedDate && new Date(selectedDate).toLocaleDateString("pt-BR")}
+                      {selectedDate && new Date(selectedDate + "T12:00:00").toLocaleDateString("pt-BR")}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
