@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Scissors, MapPin, Mail, Send, Clock } from "lucide-react";
+import { MapPin, Mail, Send, Clock } from "lucide-react";
 
 export default function Footer() {
   return (
@@ -9,9 +9,15 @@ export default function Footer() {
           {/* Brand */}
           <div className="lg:col-span-1">
             <Link href="/" className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-barber-500 to-amber-600 flex items-center justify-center">
-                <Scissors className="w-5 h-5 text-white" />
-              </div>
+              {/* Logo da empresa */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo.png"
+                alt="Logo BarberKing"
+                width={40}
+                height={40}
+                className="w-10 h-10 rounded-xl object-cover"
+              />
               <div>
                 <span className="text-lg font-display font-bold text-white">
                   Barber<span className="text-barber-500">King</span>

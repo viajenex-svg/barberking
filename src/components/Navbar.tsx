@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Scissors, Menu, X, Calendar, Settings, Home } from "lucide-react";
+import { Menu, X, Calendar, Settings, Home } from "lucide-react";
 import GoogleLoginButton from "./GoogleLoginButton";
 
 export default function Navbar() {
@@ -38,9 +38,15 @@ export default function Navbar() {
             href="/"
             className="flex items-center gap-3 group"
           >
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-barber-500 to-amber-600 flex items-center justify-center shadow-lg shadow-barber-500/25 group-hover:shadow-barber-500/40 transition-all duration-300 group-hover:scale-105">
-              <Scissors className="w-5 h-5 text-white" />
-            </div>
+            {/* Logo da empresa */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.png"
+              alt="Logo BarberKing"
+              width={40}
+              height={40}
+              className="w-10 h-10 rounded-xl object-cover shadow-lg shadow-barber-500/25 group-hover:shadow-barber-500/40 group-hover:scale-105 transition-all duration-300"
+            />
             <div className="flex flex-col">
               <span className="text-lg font-display font-bold text-dark-900 dark:text-white leading-tight">
                 Barber<span className="text-barber-500">King</span>

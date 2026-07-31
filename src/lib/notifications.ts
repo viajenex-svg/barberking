@@ -26,6 +26,8 @@ const SUPABASE_CONFIGURED =
 
 const FROM_EMAIL =
   process.env.NOTIFICATION_FROM_EMAIL || "naoresponda@barberking.com.br";
+// URL pública da app (usada em links e imagens dos emails)
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://barberking-wheat.vercel.app";
 const BARBER_SHOP_NAME = "BarberKing";
 const BARBER_SHOP_ADDRESS =
   process.env.BARBER_SHOP_ADDRESS || "Rua Augusta, 1500 - São Paulo, SP";
@@ -71,7 +73,7 @@ function buildConfirmationEmailHtml(apt: Appointment): string {
           <!-- Header -->
           <tr>
             <td style="background:linear-gradient(135deg,#c2410c,#d97706);padding:32px;text-align:center">
-              <img src="https://cdn-icons-png.flaticon.com/512/3265/3265330.png" width="64" height="64" alt="✂️" style="margin-bottom:8px" />
+              <img src="${APP_URL}/logo.png" width="64" height="64" alt="${BARBER_SHOP_NAME}" style="border-radius:12px;margin-bottom:8px" />
               <h1 style="color:#ffffff;font-size:24px;font-weight:700;margin:0;font-family:Georgia,serif">${BARBER_SHOP_NAME}</h1>
               <p style="color:#fef3c7;font-size:14px;margin:4px 0 0">Barbearia Premium</p>
             </td>
@@ -210,7 +212,7 @@ function buildWelcomeEmailHtml(clientName: string): string {
           <!-- Header -->
           <tr>
             <td style="background:linear-gradient(135deg,#c2410c,#d97706);padding:32px;text-align:center">
-              <img src="https://cdn-icons-png.flaticon.com/512/3265/3265330.png" width="64" height="64" alt="✂️" style="margin-bottom:8px" />
+              <img src="${APP_URL}/logo.png" width="64" height="64" alt="${BARBER_SHOP_NAME}" style="border-radius:12px;margin-bottom:8px" />
               <h1 style="color:#ffffff;font-size:24px;font-weight:700;margin:0;font-family:Georgia,serif">${BARBER_SHOP_NAME}</h1>
               <p style="color:#fef3c7;font-size:14px;margin:4px 0 0">Barbearia Premium</p>
             </td>
@@ -269,7 +271,7 @@ function buildWelcomeEmailHtml(clientName: string): string {
               <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px">
                 <tr>
                   <td style="text-align:center">
-                    <a href="https://barberking-wheat.vercel.app/agendamento" style="display:inline-block;background:linear-gradient(135deg,#c2410c,#d97706);color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:10px;font-size:15px;font-weight:600">Agendar meu horário</a>
+                    <a href="${APP_URL}/agendamento" style="display:inline-block;background:linear-gradient(135deg,#c2410c,#d97706);color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:10px;font-size:15px;font-weight:600">Agendar meu horário</a>
                   </td>
                 </tr>
               </table>
@@ -321,7 +323,7 @@ function buildReminderEmailHtml(apt: Appointment): string {
           <!-- Header -->
           <tr>
             <td style="background:linear-gradient(135deg,#c2410c,#d97706);padding:32px;text-align:center">
-              <img src="https://cdn-icons-png.flaticon.com/512/3265/3265330.png" width="64" height="64" alt="✂️" style="margin-bottom:8px" />
+              <img src="${APP_URL}/logo.png" width="64" height="64" alt="${BARBER_SHOP_NAME}" style="border-radius:12px;margin-bottom:8px" />
               <h1 style="color:#ffffff;font-size:24px;font-weight:700;margin:0;font-family:Georgia,serif">${BARBER_SHOP_NAME}</h1>
               <p style="color:#fef3c7;font-size:14px;margin:4px 0 0">Barbearia Premium</p>
             </td>
