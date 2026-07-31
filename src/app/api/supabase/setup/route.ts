@@ -117,9 +117,9 @@ export async function GET() {
       const fmt = (d: Date) => d.toISOString().split("T")[0];
 
       const samples = [
-        { id: "apt_sample_1", barber_id: "b1", barber_name: "Ricardo Silva", service_id: "s1", service_name: "Corte Degradê", service_price: 55, service_duration: 40, client_name: "Carlos Almeida", client_phone: "(11) 99999-8888", client_email: "carlos@email.com", date: fmt(tomorrow), time: "09:00", status: "confirmed", notes: "" },
-        { id: "apt_sample_2", barber_id: "b2", barber_name: "Thiago Santos", service_id: "s5", service_name: "Corte + Barba", service_price: 75, service_duration: 60, client_name: "Pedro Mendes", client_phone: "(11) 97777-6666", client_email: "pedro@email.com", date: fmt(tomorrow), time: "10:00", status: "confirmed", notes: "" },
-        { id: "apt_sample_3", barber_id: "b3", barber_name: "Lucas Oliveira", service_id: "s2", service_name: "Corte Tradicional", service_price: 45, service_duration: 30, client_name: "Marcos Paulo", client_phone: "(11) 95555-4444", client_email: "marcos@email.com", date: fmt(dayAfter), time: "14:00", status: "confirmed", notes: "" },
+        { id: "apt_sample_1", barber_id: "b1", barber_name: "Ricardo Silva", service_id: "s1", service_name: "Corte Degradê", service_price: 55, service_duration: 40, client_name: "Carlos Almeida", client_telegram: "@carlos_alm", client_email: "carlos@email.com", date: fmt(tomorrow), time: "09:00", status: "confirmed", notes: "" },
+        { id: "apt_sample_2", barber_id: "b2", barber_name: "Thiago Santos", service_id: "s5", service_name: "Corte + Barba", service_price: 75, service_duration: 60, client_name: "Pedro Mendes", client_telegram: "@pedro_m", client_email: "pedro@email.com", date: fmt(tomorrow), time: "10:00", status: "confirmed", notes: "" },
+        { id: "apt_sample_3", barber_id: "b3", barber_name: "Lucas Oliveira", service_id: "s2", service_name: "Corte Tradicional", service_price: 45, service_duration: 30, client_name: "Marcos Paulo", client_telegram: "@marcos_p", client_email: "marcos@email.com", date: fmt(dayAfter), time: "14:00", status: "confirmed", notes: "" },
       ];
       const { error: seedError } = await supabase.from("appointments").insert(samples);
       results.appointments = seedError ? `Erro: ${seedError.message}` : "Populados ✓";

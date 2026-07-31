@@ -11,7 +11,7 @@ import {
   CheckCircle,
   RefreshCw,
   BarChart3,
-  Phone,
+  Mail,
   Search,
   Trash2,
   Check,
@@ -79,7 +79,8 @@ export default function AdminPage() {
   const filteredAppointments = appointments.filter((apt) => {
     const matchesSearch =
       apt.clientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      apt.clientPhone.includes(searchTerm) ||
+      (apt.clientEmail || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (apt.clientTelegram || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
       apt.serviceName.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === "all" || apt.status === statusFilter;
     return matchesSearch && matchesStatus;
@@ -168,7 +169,7 @@ export default function AdminPage() {
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400" />
             <input
               type="text"
-              placeholder="Buscar por cliente, telefone ou serviço..."
+              placeholder="Buscar por cliente, email, Telegram ou serviço..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="input-field !pl-10"
@@ -219,8 +220,15 @@ export default function AdminPage() {
                         <div>
                           <h3 className="font-semibold text-dark-900 dark:text-white truncate">{apt.clientName}</h3>
                           <div className="flex items-center gap-1.5 text-xs text-dark-400">
-                            <Phone className="w-3 h-3" />
-                            {apt.clientPhone}
+                            {apt.clientEmail && (
+                              <>
+                                <Mail className="w-3 h-3" />
+                                <span className="truncate max-w-[180px]">{apt.clientEmail}</span>
+                              </>
+                            )}
+                            {apt.clientTelegram && (
+                              <span className="truncate max-w-[120px]">@{apt.clientTelegram.replace("@", "")}</span>
+                            )}
                           </div>
                         </div>
                       </div>

@@ -8,6 +8,10 @@ ALTER TABLE IF EXISTS barbers DISABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS services DISABLE ROW LEVEL SECURITY;
 ALTER TABLE IF EXISTS appointments DISABLE ROW LEVEL SECURITY;
 
+-- 0.1 Migração (se a tabela já existir com schema antigo - client_phone)
+ALTER TABLE IF EXISTS appointments ADD COLUMN IF NOT EXISTS client_telegram TEXT DEFAULT '';
+ALTER TABLE IF EXISTS appointments ALTER COLUMN client_phone DROP NOT NULL;
+
 -- 1. Criar tabela de barbeiros
 CREATE TABLE IF NOT EXISTS barbers (
   id TEXT PRIMARY KEY,
@@ -41,7 +45,7 @@ CREATE TABLE IF NOT EXISTS appointments (
   service_price DECIMAL(10,2) NOT NULL,
   service_duration INT NOT NULL,
   client_name TEXT NOT NULL,
-  client_phone TEXT NOT NULL,
+  client_telegram TEXT DEFAULT '',
   client_email TEXT NOT NULL DEFAULT '',
   date TEXT NOT NULL,
   time TEXT NOT NULL,
@@ -78,9 +82,9 @@ INSERT INTO services (id, name, description, price, duration, image, category) V
 ON CONFLICT (id) DO NOTHING;
 
 -- 7. Seed - Agendamentos de exemplo
-INSERT INTO appointments (id, barber_id, barber_name, service_id, service_name, service_price, service_duration, client_name, client_phone, client_email, date, time, status, notes)
+INSERT INTO appointments (id, barber_id, barber_name, service_id, service_name, service_price, service_duration, client_name, client_telegram, client_email, date, time, status, notes)
 VALUES
-  ('apt_sample_1', 'b1', 'Ricardo Silva', 's1', 'Corte Degradê', 55, 40, 'Carlos Almeida', '(11) 99999-8888', 'carlos@email.com', TO_CHAR(NOW() + INTERVAL '1 day', 'YYYY-MM-DD'), '09:00', 'confirmed', ''),
-  ('apt_sample_2', 'b2', 'Thiago Santos', 's5', 'Corte + Barba', 75, 60, 'Pedro Mendes', '(11) 97777-6666', 'pedro@email.com', TO_CHAR(NOW() + INTERVAL '1 day', 'YYYY-MM-DD'), '10:00', 'confirmed', ''),
-  ('apt_sample_3', 'b3', 'Lucas Oliveira', 's2', 'Corte Tradicional', 45, 30, 'Marcos Paulo', '(11) 95555-4444', 'marcos@email.com', TO_CHAR(NOW() + INTERVAL '2 days', 'YYYY-MM-DD'), '14:00', 'confirmed', '')
+  ('apt_sample_1', 'b1', 'Ricardo Silva', 's1', 'Corte Degradê', 55, 40, 'Carlos Almeida', '@carlos_alm', 'carlos@email.com', TO_CHAR(NOW() + INTERVAL '1 day', 'YYYY-MM-DD'), '09:00', 'confirmed', ''),
+  ('apt_sample_2', 'b2', 'Thiago Santos', 's5', 'Corte + Barba', 75, 60, 'Pedro Mendes', '@pedro_m', 'pedro@email.com', TO_CHAR(NOW() + INTERVAL '1 day', 'YYYY-MM-DD'), '10:00', 'confirmed', ''),
+  ('apt_sample_3', 'b3', 'Lucas Oliveira', 's2', 'Corte Tradicional', 45, 30, 'Marcos Paulo', '@marcos_p', 'marcos@email.com', TO_CHAR(NOW() + INTERVAL '2 days', 'YYYY-MM-DD'), '14:00', 'confirmed', '')
 ON CONFLICT (id) DO NOTHING;

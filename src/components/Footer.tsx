@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Scissors, Instagram, Facebook, MapPin, Phone, Clock, Mail } from "lucide-react";
+import { Scissors, MapPin, Mail, Send, Clock } from "lucide-react";
 
 export default function Footer() {
   return (
@@ -51,32 +51,29 @@ export default function Footer() {
                 <span>Rua Augusta, 1500 - Consolação, São Paulo - SP</span>
               </div>
               <div className="flex items-center gap-3">
-                <Phone className="w-4 h-4 text-barber-500 shrink-0" />
-                <span>(11) 99999-8888</span>
-              </div>
-              <div className="flex items-center gap-3">
                 <Mail className="w-4 h-4 text-barber-500 shrink-0" />
                 <span>contato@barberking.com</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <Send className="w-4 h-4 text-barber-500 shrink-0" />
+                <a
+                  href="https://t.me/barberking"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-barber-500 transition-colors"
+                >
+                  t.me/barberking
+                </a>
               </div>
             </div>
           </div>
 
-          {/* Redes Sociais */}
+          {/* Newsletter */}
           <div>
-            <h4 className="font-display font-semibold text-white mb-4">Redes Sociais</h4>
-            <div className="flex gap-3">
-              <a
-                href="#"
-                className="w-10 h-10 rounded-xl bg-dark-800 hover:bg-barber-600 flex items-center justify-center transition-all duration-300 group"
-              >
-                <Instagram className="w-5 h-5 text-dark-400 group-hover:text-white transition-colors" />
-              </a>
-              <a
-                href="#"
-                className="w-10 h-10 rounded-xl bg-dark-800 hover:bg-barber-600 flex items-center justify-center transition-all duration-300 group"
-              >
-                <Facebook className="w-5 h-5 text-dark-400 group-hover:text-white transition-colors" />
-              </a>
+            <h4 className="font-display font-semibold text-white mb-4">Fique por dentro</h4>
+            <div className="flex items-center gap-3 mb-4">
+              <Clock className="w-4 h-4 text-barber-500 shrink-0" />
+              <span className="text-sm text-dark-400">Agende online em segundos</span>
             </div>
             <div className="mt-4">
               <Link

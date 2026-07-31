@@ -47,7 +47,7 @@ export async function GET() {
           servicePrice: Number(a.service_price),
           serviceDuration: a.service_duration,
           clientName: a.client_name,
-          clientPhone: a.client_phone,
+          clientTelegram: a.client_telegram || "",
           clientEmail: a.client_email || "",
           date: a.date,
           time: a.time,
@@ -64,7 +64,7 @@ export async function GET() {
     // Send reminders for each appointment
     for (const apt of appointments) {
       try {
-        console.log(`[Reminders] Enviando lembrete para ${apt.clientName} (${apt.clientPhone || apt.clientEmail})`);
+        console.log(`[Reminders] Enviando lembrete para ${apt.clientName} (${apt.clientEmail || apt.clientTelegram})`);
         const result = await sendReminder(apt);
         results.details.push({
           appointmentId: apt.id,

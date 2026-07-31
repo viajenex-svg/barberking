@@ -39,7 +39,7 @@ export default function AgendamentoPage() {
   const [timeSlots, setTimeSlots] = useState<any[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [clientName, setClientName] = useState("");
-  const [clientPhone, setClientPhone] = useState("");
+  const [clientTelegram, setClientTelegram] = useState("");
   const [clientEmail, setClientEmail] = useState("");
   const [notes, setNotes] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
@@ -82,7 +82,10 @@ export default function AgendamentoPage() {
       case "date": return !!selectedDate;
       case "time": return !!selectedTime;
       case "info":
-        return clientName.trim().length >= 3 && clientPhone.trim().length >= 10;
+        return (
+          clientName.trim().length >= 3 &&
+          (clientEmail.includes("@") || clientTelegram.trim().length >= 3)
+        );
       default: return false;
     }
   };
@@ -116,7 +119,7 @@ export default function AgendamentoPage() {
       servicePrice: selectedService.price,
       serviceDuration: selectedService.duration,
       clientName,
-      clientPhone,
+      clientTelegram: clientTelegram.trim().replace("@", ""),
       clientEmail,
       date: selectedDate,
       time: selectedTime,
@@ -125,7 +128,7 @@ export default function AgendamentoPage() {
     });
 
     // Enviar notificação de confirmação
-    if (appointment && (appointment.clientEmail || appointment.clientPhone)) {
+    if (appointment && (appointment.clientEmail || appointment.clientTelegram)) {
       try {
         await fetch("/api/notifications/send", {
           method: "POST",
@@ -152,7 +155,7 @@ export default function AgendamentoPage() {
     setSelectedDate(null);
     setSelectedTime(null);
     setClientName("");
-    setClientPhone("");
+    setClientTelegram("");
     setClientEmail("");
     setNotes("");
     setShowSuccess(false);
@@ -421,15 +424,18 @@ export default function AgendamentoPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-dark-700 dark:text-dark-300 mb-1.5">
-                      Telefone / WhatsApp *
+                      Telegram
                     </label>
                     <input
-                      type="tel"
-                      placeholder="(11) 99999-8888"
-                      value={clientPhone}
-                      onChange={(e) => setClientPhone(e.target.value)}
+                      type="text"
+                      placeholder="@seu_usuario"
+                      value={clientTelegram}
+                      onChange={(e) => setClientTelegram(e.target.value)}
                       className="input-field"
                     />
+                    <p className="text-xs text-dark-400 dark:text-dark-500 mt-1">
+                      Você pode receber a confirmação e o lembrete pelo Telegram.
+                    </p>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-dark-700 dark:text-dark-300 mb-1.5">

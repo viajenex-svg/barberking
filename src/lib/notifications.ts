@@ -1,36 +1,27 @@
 // ============================================
 // BARBERKING - Serviço de Notificações
-// Suporta: Email (Resend) + WhatsApp (Evolution/Cloud API/wa.me)
+// Suporta: Email (Resend) + Telegram (Bot API)
+// 100% gratuito e sem limites no Telegram
 // ============================================
 
 import type { Appointment } from "@/types";
 
 // ==================== CONFIGURAÇÕES ====================
 
-const WHATSAPP_TOKEN =
-  process.env.WHATSAPP_API_TOKEN || "";
-const WHATSAPP_PHONE_ID =
-  process.env.WHATSAPP_PHONE_ID || "";
-
-// Evolution API (self-hosted, open source)
-const EVOLUTION_API_URL =
-  process.env.EVOLUTION_API_URL || "";
-const EVOLUTION_API_KEY =
-  process.env.EVOLUTION_API_KEY || "";
-const EVOLUTION_INSTANCE =
-  process.env.EVOLUTION_INSTANCE || "barberking";
-
-// Provider: "meta" | "evolution" | "walink"
-const WHATSAPP_PROVIDER =
-  process.env.WHATSAPP_PROVIDER || "walink";
-
 const RESEND_API_KEY =
   process.env.RESEND_API_KEY || "";
+
+// Telegram Bot (gratuito e ilimitado)
+const TELEGRAM_BOT_TOKEN =
+  process.env.TELEGRAM_BOT_TOKEN || "";
+const TELEGRAM_CHAT_ID =
+  process.env.TELEGRAM_CHAT_ID || "";
+const TELEGRAM_BOT_USERNAME =
+  process.env.TELEGRAM_BOT_USERNAME || "";
 
 const FROM_EMAIL =
   process.env.NOTIFICATION_FROM_EMAIL || "naoresponda@barberking.com.br";
 const BARBER_SHOP_NAME = "BarberKing";
-const BARBER_SHOP_PHONE = "(11) 99999-8888";
 const BARBER_SHOP_ADDRESS =
   process.env.BARBER_SHOP_ADDRESS || "Rua Augusta, 1500 - São Paulo, SP";
 
@@ -48,20 +39,12 @@ function formatPrice(price: number): string {
   return `R$ ${price.toFixed(2).replace(".", ",")}`;
 }
 
-function formatPhone(phone: string): string {
-  // Remove tudo que não é dígito
-  const digits = phone.replace(/\D/g, "");
-  // Se já começa com 55, usamos como está
-  if (digits.startsWith("55") && (digits.length === 12 || digits.length === 13)) {
-    return digits;
-  }
-  // Formata como 5511999998888 (WhatsApp API)
-  // Brasil: 11 dígitos (com 9) ou 10 dígitos (sem 9)
-  if (digits.length <= 11) {
-    return `55${digits}`;
-  }
-  // Se for maior que 11, pega só os últimos 11
-  return `55${digits.slice(-11)}`;
+// Escapa caracteres especiais HTML para o parse_mode "HTML" do Telegram
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 }
 
 // ==================== EMAIL (Resend) ====================
@@ -140,7 +123,7 @@ function buildConfirmationEmailHtml(apt: Appointment): string {
                   <td>
                     <p style="font-size:13px;color:#92400e;margin:0">
                       🔔 Enviaremos um lembrete 24h antes do seu horário. 
-                      Caso precise cancelar ou reagendar, entre em contato pelo WhatsApp <strong>${BARBER_SHOP_PHONE}</strong>.
+                      Caso precise cancelar ou reagendar, responda este email.
                     </p>
                   </td>
                 </tr>
@@ -151,7 +134,6 @@ function buildConfirmationEmailHtml(apt: Appointment): string {
                 <tr>
                   <td style="text-align:center;border-top:1px solid #e5e7eb;padding-top:16px">
                     <p style="font-size:12px;color:#9ca3af;margin:0 0 4px">📍 ${BARBER_SHOP_ADDRESS}</p>
-                    <p style="font-size:12px;color:#9ca3af;margin:0">📱 ${BARBER_SHOP_PHONE}</p>
                   </td>
                 </tr>
               </table>
@@ -227,18 +209,10 @@ function buildReminderEmailHtml(apt: Appointment): string {
                 </tr>
               </table>
 
-              <div style="text-align:center;margin-bottom:24px">
-                <a href="https://wa.me/${formatPhone(BARBER_SHOP_PHONE)}" 
-                   style="display:inline-block;background:#25D366;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:600">
-                  📱 Falar no WhatsApp
-                </a>
-              </div>
-
               <table width="100%" cellpadding="0" cellspacing="0">
                 <tr>
                   <td style="text-align:center;border-top:1px solid #e5e7eb;padding-top:16px">
                     <p style="font-size:12px;color:#9ca3af;margin:0 0 4px">📍 ${BARBER_SHOP_ADDRESS}</p>
-                    <p style="font-size:12px;color:#9ca3af;margin:0">📱 ${BARBER_SHOP_PHONE}</p>
                   </td>
                 </tr>
               </table>
@@ -252,15 +226,18 @@ function buildReminderEmailHtml(apt: Appointment): string {
 </html>`;
 }
 
-function buildConfirmationWhatsApp(apt: Appointment): string {
-  return `✅ *Agendamento Confirmado - ${BARBER_SHOP_NAME}* 🪒
+// ==================== TELEGRAM (Bot API) ====================
 
-Olá *${apt.clientName}*! Seu horário foi reservado com sucesso!
+function buildConfirmationTelegram(apt: Appointment): string {
+  const clientTag = apt.clientTelegram ? ` (@${escapeHtml(apt.clientTelegram.replace("@", ""))})` : "";
+  return `✅ <b>Agendamento Confirmado - ${escapeHtml(BARBER_SHOP_NAME)}</b> 🪒
 
-📋 *Detalhes do Agendamento:*
+Olá <b>${escapeHtml(apt.clientName)}</b>${clientTag}! Seu horário foi reservado com sucesso!
+
+📋 <b>Detalhes do Agendamento:</b>
 ┏━━━━━━━━━━━━━━━━━━━━
-┃ ✂️ Serviço: ${apt.serviceName}
-┃ 👨‍🦱 Barbeiro: ${apt.barberName}
+┃ ✂️ Serviço: ${escapeHtml(apt.serviceName)}
+┃ 👨‍🦱 Barbeiro: ${escapeHtml(apt.barberName)}
 ┃ 📅 Data: ${formatDate(apt.date)}
 ┃ ⏰ Horário: ${apt.time}h
 ┃ 💰 Valor: ${formatPrice(apt.servicePrice)}
@@ -268,30 +245,65 @@ Olá *${apt.clientName}*! Seu horário foi reservado com sucesso!
 
 🔔 Enviaremos um lembrete 24h antes.
 
-📍 ${BARBER_SHOP_ADDRESS}
-📱 ${BARBER_SHOP_PHONE}
+📍 ${escapeHtml(BARBER_SHOP_ADDRESS)}
 
-*Obrigado pela preferência!* 🙌`;
+<b>Obrigado pela preferência!</b> 🙌`;
 }
 
-function buildReminderWhatsApp(apt: Appointment): string {
-  return `⏰ *Lembrete - ${BARBER_SHOP_NAME}* 🪒
+function buildReminderTelegram(apt: Appointment): string {
+  const clientTag = apt.clientTelegram ? ` (@${escapeHtml(apt.clientTelegram.replace("@", ""))})` : "";
+  return `⏰ <b>Lembrete - ${escapeHtml(BARBER_SHOP_NAME)}</b> 🪒
 
-Olá *${apt.clientName}*! Seu agendamento é *AMANHÃ*! Não se esqueça! 🎯
+Olá <b>${escapeHtml(apt.clientName)}</b>${clientTag}! Seu agendamento é <b>AMANHÃ</b>! Não se esqueça! 🎯
 
-📋 *Detalhes:*
+📋 <b>Detalhes:</b>
 ┏━━━━━━━━━━━━━━━━━━━━
-┃ ✂️ Serviço: ${apt.serviceName} (${apt.serviceDuration}min)
-┃ 👨‍🦱 Barbeiro: ${apt.barberName}
+┃ ✂️ Serviço: ${escapeHtml(apt.serviceName)} (${apt.serviceDuration}min)
+┃ 👨‍🦱 Barbeiro: ${escapeHtml(apt.barberName)}
 ┃ 📅 Data: ${formatDate(apt.date)}
 ┃ ⏰ Horário: ${apt.time}h
 ┗━━━━━━━━━━━━━━━━━━━━
 
-📍 ${BARBER_SHOP_ADDRESS}
+📍 ${escapeHtml(BARBER_SHOP_ADDRESS)}
 
-*Te esperamos lá!* 🙌
+<b>Te esperamos lá!</b> 🙌`;
+}
 
-📱 Fale conosco: ${BARBER_SHOP_PHONE}`;
+async function sendTelegram(message: string) {
+  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
+    console.log("[Telegram] Bot não configurado. Simulando envio:");
+    console.log(`  Mensagem: ${message.slice(0, 200)}...`);
+    return { success: true, simulated: true };
+  }
+
+  try {
+    const res = await fetch(
+      `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: TELEGRAM_CHAT_ID,
+          text: message,
+          parse_mode: "HTML",
+          disable_web_page_preview: true,
+        }),
+      }
+    );
+
+    const data = await res.json();
+
+    if (!res.ok || !data.ok) {
+      console.error("[Telegram] Erro ao enviar:", JSON.stringify(data));
+      return { success: false, error: JSON.stringify(data) };
+    }
+
+    console.log("[Telegram] Mensagem enviada com sucesso:", data.result?.message_id);
+    return { success: true, id: data.result?.message_id };
+  } catch (error: any) {
+    console.error("[Telegram] Erro:", error.message);
+    return { success: false, error: error.message };
+  }
 }
 
 // ==================== ENVIO DE EMAIL (Resend) ====================
@@ -334,140 +346,12 @@ async function sendEmailViaResend(to: string, subject: string, html: string) {
   }
 }
 
-// ==================== ENVIO DE WHATSAPP ====================
-
-// --- Provedor 1: Meta Cloud API ---
-async function sendWhatsAppViaMeta(to: string, message: string) {
-  const res = await fetch(
-    `https://graph.facebook.com/v21.0/${WHATSAPP_PHONE_ID}/messages`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${WHATSAPP_TOKEN}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        recipient_type: "individual",
-        to: formatPhone(to),
-        type: "text",
-        text: { preview_url: false, body: message },
-      }),
-    }
-  );
-
-  if (!res.ok) {
-    const err = await res.text();
-    console.error("[WhatsApp Meta] Erro:", err);
-    return { success: false, error: err };
-  }
-
-  const data = await res.json();
-  console.log("[WhatsApp Meta] Enviado:", data.messages?.[0]?.id);
-  return { success: true, id: data.messages?.[0]?.id };
-}
-
-// --- Provedor 2: Evolution API (self-hosted, open-source) ---
-async function sendWhatsAppViaEvolution(to: string, message: string) {
-  const baseUrl = EVOLUTION_API_URL.replace(/\/+$/, "");
-  const url = `${baseUrl}/message/sendText/${EVOLUTION_INSTANCE}`;
-  const res = await fetch(url, {
-    method: "POST",
-    headers: {
-      apikey: EVOLUTION_API_KEY,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      number: formatPhone(to),
-      text: message,
-      delay: 1000,
-      linkPreview: false,
-    }),
-  });
-
-  if (!res.ok) {
-    const err = await res.text();
-    console.error("[WhatsApp Evolution] Erro:", err);
-    return { success: false, error: err };
-  }
-
-  const data = await res.json();
-  console.log("[WhatsApp Evolution] Enviado:", data.data?.Info?.ID);
-  return { success: true, id: data.data?.Info?.ID };
-}
-
-// --- Provedor 3: wa.me link (100% grátis, sem servidor) ---
-function generateWaMeLink(to: string, message: string): string {
-  const phone = formatPhone(to);
-  const text = encodeURIComponent(message);
-  return `https://wa.me/${phone}?text=${text}`;
-}
-
-// --- Disparo único com base no provedor configurado ---
-async function sendWhatsApp(to: string, message: string): Promise<{
-  success: boolean;
-  simulated?: boolean;
-  waMeLink?: string;
-  id?: string;
-  error?: string;
-  provider: string;
-}> {
-  switch (WHATSAPP_PROVIDER) {
-    case "meta": {
-      if (!WHATSAPP_TOKEN || !WHATSAPP_PHONE_ID) {
-        console.log("[WhatsApp] Meta Cloud API não configurada. Gerando link wa.me...");
-        return {
-          success: true,
-          simulated: true,
-          waMeLink: generateWaMeLink(to, message),
-          provider: "walink",
-        };
-      }
-      const result = await sendWhatsAppViaMeta(to, message);
-      return { ...result, provider: "meta" };
-    }
-
-    case "evolution": {
-      if (!EVOLUTION_API_URL || !EVOLUTION_API_KEY) {
-        console.log("[WhatsApp] Evolution API não configurada. Gerando link wa.me...");
-        return {
-          success: true,
-          simulated: true,
-          waMeLink: generateWaMeLink(to, message),
-          provider: "walink",
-        };
-      }
-      const result = await sendWhatsAppViaEvolution(to, message);
-      return { ...result, provider: "evolution" };
-    }
-
-    case "walink":
-    default: {
-      // wa.me link - 100% gratuito, só abre o WhatsApp do cliente
-      console.log("[WhatsApp] Usando link wa.me (grátis):", formatPhone(to));
-      return {
-        success: true,
-        simulated: true,
-        waMeLink: generateWaMeLink(to, message),
-        provider: "walink",
-      };
-    }
-  }
-}
-
 // ==================== NOTIFICAÇÕES PRONTAS ====================
 
 export interface NotificationResult {
   success: boolean;
   email?: { success: boolean; simulated?: boolean; id?: string; error?: string };
-  whatsapp?: {
-    success: boolean;
-    simulated?: boolean;
-    waMeLink?: string;
-    id?: string;
-    error?: string;
-    provider: string;
-  };
+  telegram?: { success: boolean; simulated?: boolean; id?: string; error?: string };
 }
 
 export async function sendConfirmation(apt: Appointment): Promise<NotificationResult> {
@@ -484,15 +368,10 @@ export async function sendConfirmation(apt: Appointment): Promise<NotificationRe
     if (!result.email.success) result.success = false;
   }
 
-  // Enviar WhatsApp de confirmação
-  if (apt.clientPhone) {
-    console.log(`[Notificações] Enviando confirmação por WhatsApp para ${apt.clientPhone}...`);
-    result.whatsapp = await sendWhatsApp(
-      apt.clientPhone,
-      buildConfirmationWhatsApp(apt)
-    );
-    if (result.whatsapp && !result.whatsapp.success) result.success = false;
-  }
+  // Enviar Telegram (para a barbearia/chat configurado)
+  console.log("[Notificações] Enviando confirmação por Telegram...");
+  result.telegram = await sendTelegram(buildConfirmationTelegram(apt));
+  if (result.telegram && !result.telegram.success) result.success = false;
 
   return result;
 }
@@ -511,15 +390,10 @@ export async function sendReminder(apt: Appointment): Promise<NotificationResult
     if (!result.email.success) result.success = false;
   }
 
-  // Enviar WhatsApp de lembrete
-  if (apt.clientPhone) {
-    console.log(`[Notificações] Enviando lembrete por WhatsApp para ${apt.clientPhone}...`);
-    result.whatsapp = await sendWhatsApp(
-      apt.clientPhone,
-      buildReminderWhatsApp(apt)
-    );
-    if (result.whatsapp && !result.whatsapp.success) result.success = false;
-  }
+  // Enviar Telegram (para a barbearia/chat configurado)
+  console.log("[Notificações] Enviando lembrete por Telegram...");
+  result.telegram = await sendTelegram(buildReminderTelegram(apt));
+  if (result.telegram && !result.telegram.success) result.success = false;
 
   return result;
 }
@@ -528,29 +402,22 @@ export async function sendReminder(apt: Appointment): Promise<NotificationResult
 
 export interface NotificationConfigStatus {
   emailConfigured: boolean;
-  whatsappProvider: string;
-  whatsappConfigured: boolean;
-  evolutionConfigured: boolean;
+  telegramConfigured: boolean;
   emailSender: string;
+  telegramBotUsername: string;
+  telegramChatId: string;
   barberShopName: string;
-  barberShopPhone: string;
-  evolutionApiUrl: string;
+  barberShopAddress: string;
 }
 
 export function getNotificationConfig(): NotificationConfigStatus {
   return {
     emailConfigured: !!RESEND_API_KEY,
-    whatsappProvider: WHATSAPP_PROVIDER,
-    whatsappConfigured: !!(WHATSAPP_TOKEN && WHATSAPP_PHONE_ID),
-    evolutionConfigured: !!(EVOLUTION_API_URL && EVOLUTION_API_KEY),
+    telegramConfigured: !!(TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID),
     emailSender: FROM_EMAIL,
+    telegramBotUsername: TELEGRAM_BOT_USERNAME,
+    telegramChatId: TELEGRAM_CHAT_ID,
     barberShopName: BARBER_SHOP_NAME,
-    barberShopPhone: BARBER_SHOP_PHONE,
-    evolutionApiUrl: EVOLUTION_API_URL || "",
+    barberShopAddress: BARBER_SHOP_ADDRESS,
   };
-}
-
-/** Gera um link wa.me para compartilhar manualmente (100% grátis) */
-export function getWaMeLink(phone: string, message: string): string {
-  return generateWaMeLink(phone, message);
 }

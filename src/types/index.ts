@@ -31,7 +31,7 @@ export interface Appointment {
   servicePrice: number;
   serviceDuration: number;
   clientName: string;
-  clientPhone: string;
+  clientTelegram?: string;
   clientEmail: string;
   date: string;
   time: string;

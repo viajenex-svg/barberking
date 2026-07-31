@@ -97,7 +97,7 @@ function ConfirmacaoContent() {
         <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/30 rounded-2xl p-4 mb-8">
           <p className="text-sm text-amber-800 dark:text-amber-300">
             🔔 Enviaremos um lembrete no dia anterior ao seu agendamento. 
-            Caso precise cancelar ou reagendar, entre em contato pelo WhatsApp.
+            Caso precise cancelar ou reagendar, entre em contato pelo email ou Telegram.
           </p>
         </div>
 

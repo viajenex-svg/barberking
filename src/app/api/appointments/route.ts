@@ -21,7 +21,7 @@ function formatAppointment(a: any) {
     servicePrice: Number(a.service_price),
     serviceDuration: a.service_duration,
     clientName: a.client_name,
-    clientPhone: a.client_phone,
+    clientTelegram: a.client_telegram || "",
     clientEmail: a.client_email || "",
     date: a.date,
     time: a.time,
@@ -77,9 +77,9 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { barberId, barberName, serviceId, serviceName, servicePrice, serviceDuration, clientName, clientPhone, clientEmail, date, time, notes } = body;
+    const { barberId, barberName, serviceId, serviceName, servicePrice, serviceDuration, clientName, clientTelegram, clientEmail, date, time, notes } = body;
 
-    if (!barberId || !serviceId || !clientName || !clientPhone || !date || !time) {
+    if (!barberId || !serviceId || !clientName || !date || !time) {
       return NextResponse.json({ success: false, error: "Campos obrigatórios faltando" }, { status: 400 });
     }
 
@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
         service_price: servicePrice || 0,
         service_duration: serviceDuration || 30,
         client_name: clientName,
-        client_phone: clientPhone,
+        client_telegram: clientTelegram || "",
         client_email: clientEmail || "",
         date,
         time,
