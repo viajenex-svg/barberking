@@ -83,6 +83,56 @@ export async function getAppointments(): Promise<Appointment[]> {
   return getStoredLocal();
 }
 
+/**
+ * Busca os agendamentos de um cliente pelo email (usado na página "Meus Agendamentos").
+ */
+export async function getAppointmentsByEmail(
+  email: string
+): Promise<Appointment[]> {
+  if (!email) return [];
+
+  if (isSupabaseAvailable() && supabase) {
+    try {
+      // ilike = case-insensitive, alinhado com o fallback localStorage
+      const { data, error } = await supabase
+        .from("appointments")
+        .select("*")
+        .ilike("client_email", email)
+        .order("date", { ascending: false });
+
+      if (!error && data) {
+        return data.map((a: any) => ({
+          id: a.id,
+          barberId: a.barber_id,
+          barberName: a.barber_name,
+          serviceId: a.service_id,
+          serviceName: a.service_name,
+          servicePrice: Number(a.service_price),
+          serviceDuration: a.service_duration,
+          clientName: a.client_name,
+          clientTelegram: a.client_telegram || "",
+          clientTelegramChatId: a.client_telegram_chat_id || "",
+          clientEmail: a.client_email || "",
+          paymentStatus: a.payment_status || "unpaid",
+          paymentPixCopyPaste: a.payment_pix_copy_paste || "",
+          date: a.date,
+          time: a.time,
+          status: a.status,
+          notes: a.notes || "",
+          createdAt: a.created_at,
+        }));
+      }
+    } catch {
+      // Fall through to localStorage
+    }
+  }
+
+  // Fallback: localStorage
+  return getStoredLocal().filter(
+    (a) => a.clientEmail.toLowerCase() === email.toLowerCase()
+  );
+}
+
 export async function createAppointment(
   appointment: Omit<Appointment, "id" | "createdAt">
 ): Promise<Appointment | null> {

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LogOut, User as UserIcon, ChevronDown, Loader2 } from "lucide-react";
+import { LogOut, User as UserIcon, ChevronDown, Loader2, CalendarDays } from "lucide-react";
+import Link from "next/link";
 import {
   signInWithGoogle,
   signOut,
@@ -113,6 +114,14 @@ export default function GoogleLoginButton({ compact, onUserChange }: Props) {
                 </div>
                 <div className="text-xs text-dark-400 truncate">{user.email}</div>
               </div>
+              <Link
+                href="/meus-agendamentos"
+                onClick={() => setMenuOpen(false)}
+                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-dark-700 dark:text-dark-300 hover:bg-barber-50 dark:hover:bg-barber-950/30 hover:text-barber-600 dark:hover:text-barber-400 transition-colors"
+              >
+                <CalendarDays className="w-4 h-4" />
+                Meus Agendamentos
+              </Link>
               <button
                 onClick={handleLogout}
                 className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
