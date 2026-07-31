@@ -1,28 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
+import { supabase } from "@/lib/supabase";
 
-// This is a server-side API route that mirrors the client-side store
-// In production, you'd connect this to a real database
-
-interface AppointmentData {
-  id: string;
-  barberId: string;
-  barberName: string;
-  serviceId: string;
-  serviceName: string;
-  servicePrice: number;
-  serviceDuration: number;
-  clientName: string;
-  clientPhone: string;
-  clientEmail: string;
-  date: string;
-  time: string;
-  status: "confirmed" | "cancelled" | "completed";
-  notes?: string;
-  createdAt: string;
+function formatAppointment(a: any) {
+  return {
+    id: a.id,
+    barberId: a.barber_id,
+    barberName: a.barber_name,
+    serviceId: a.service_id,
+    serviceName: a.service_name,
+    servicePrice: Number(a.service_price),
+    serviceDuration: a.service_duration,
+    clientName: a.client_name,
+    clientPhone: a.client_phone,
+    clientEmail: a.client_email || "",
+    date: a.date,
+    time: a.time,
+    status: a.status,
+    notes: a.notes || "",
+    createdAt: a.created_at,
+  };
 }
-
-// In-memory store (use a real DB in production)
-let appointments: AppointmentData[] = [];
 
 export async function GET(request: NextRequest) {
   try {
@@ -30,21 +27,25 @@ export async function GET(request: NextRequest) {
     const date = searchParams.get("date");
     const status = searchParams.get("status");
 
-    let filtered = [...appointments];
+    let query = supabase
+      .from("appointments")
+      .select("*")
+      .order("created_at", { ascending: false });
 
     if (date) {
-      filtered = filtered.filter((a) => a.date === date);
+      query = query.eq("date", date);
     }
     if (status) {
-      filtered = filtered.filter((a) => a.status === status);
+      query = query.eq("status", status);
     }
+
+    const { data, error } = await query;
+
+    if (error) throw error;
 
     return NextResponse.json({
       success: true,
-      data: filtered.sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      ),
+      data: (data || []).map(formatAppointment),
     });
   } catch (error: any) {
     return NextResponse.json(
@@ -79,27 +80,32 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const appointment: AppointmentData = {
-      id: `apt_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      barberId,
-      barberName: barberName || "",
-      serviceId,
-      serviceName: serviceName || "",
-      servicePrice: servicePrice || 0,
-      serviceDuration: serviceDuration || 30,
-      clientName,
-      clientPhone,
-      clientEmail: clientEmail || "",
-      date,
-      time,
-      status: "confirmed",
-      notes: notes || "",
-      createdAt: new Date().toISOString(),
-    };
+    const { data, error } = await supabase
+      .from("appointments")
+      .insert({
+        barber_id: barberId,
+        barber_name: barberName || "",
+        service_id: serviceId,
+        service_name: serviceName || "",
+        service_price: servicePrice || 0,
+        service_duration: serviceDuration || 30,
+        client_name: clientName,
+        client_phone: clientPhone,
+        client_email: clientEmail || "",
+        date,
+        time,
+        status: "confirmed",
+        notes: notes || "",
+      })
+      .select()
+      .single();
 
-    appointments.push(appointment);
+    if (error) throw error;
 
-    return NextResponse.json({ success: true, data: appointment }, { status: 201 });
+    return NextResponse.json(
+      { success: true, data: formatAppointment(data) },
+      { status: 201 }
+    );
   } catch (error: any) {
     return NextResponse.json(
       { success: false, error: error.message },
@@ -120,17 +126,21 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const index = appointments.findIndex((a) => a.id === id);
-    if (index === -1) {
+    const { data, error } = await supabase
+      .from("appointments")
+      .update({ status })
+      .eq("id", id)
+      .select()
+      .single();
+
+    if (error || !data) {
       return NextResponse.json(
         { success: false, error: "Agendamento não encontrado" },
         { status: 404 }
       );
     }
 
-    appointments[index].status = status;
-
-    return NextResponse.json({ success: true, data: appointments[index] });
+    return NextResponse.json({ success: true, data: formatAppointment(data) });
   } catch (error: any) {
     return NextResponse.json(
       { success: false, error: error.message },
@@ -151,15 +161,14 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const index = appointments.findIndex((a) => a.id === id);
-    if (index === -1) {
+    const { error } = await supabase.from("appointments").delete().eq("id", id);
+
+    if (error) {
       return NextResponse.json(
         { success: false, error: "Agendamento não encontrado" },
         { status: 404 }
       );
     }
-
-    appointments.splice(index, 1);
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

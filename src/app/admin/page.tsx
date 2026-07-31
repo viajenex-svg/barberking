@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Calendar,
   Scissors,
@@ -46,25 +46,29 @@ export default function AdminPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadAppointments = useCallback(async () => {
     initSampleData();
-    loadAppointments();
+    try {
+      const all = await getAppointments();
+      setAppointments(all);
+    } catch {
+      setAppointments([]);
+    }
+    setLoading(false);
   }, []);
 
-  const loadAppointments = () => {
-    const all = getAppointments();
-    setAppointments(all);
-    setLoading(false);
-  };
+  useEffect(() => {
+    loadAppointments();
+  }, [loadAppointments]);
 
-  const handleStatusChange = (id: string, status: Appointment["status"]) => {
-    updateAppointmentStatus(id, status);
+  const handleStatusChange = async (id: string, status: Appointment["status"]) => {
+    await updateAppointmentStatus(id, status);
     loadAppointments();
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (confirm("Tem certeza que deseja excluir este agendamento?")) {
-      deleteAppointment(id);
+      await deleteAppointment(id);
       loadAppointments();
     }
   };
@@ -125,39 +129,17 @@ export default function AdminPage() {
         {/* Stats Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
           {[
-            {
-              label: "Agendamentos Hoje",
-              value: todayAppointments.length,
-              icon: Calendar,
-              color: "from-barber-500 to-amber-600",
-            },
-            {
-              label: "Total Confirmados",
-              value: confirmedCount,
-              icon: CheckCircle,
-              color: "from-emerald-500 to-green-600",
-            },
-            {
-              label: "Total Concluídos",
-              value: completedCount,
-              icon: BarChart3,
-              color: "from-blue-500 to-cyan-600",
-            },
-            {
-              label: "Receita Total",
-              value: `R$ ${totalRevenue.toFixed(2).replace(".", ",")}`,
-              icon: DollarSign,
-              color: "from-purple-500 to-pink-600",
-            },
+            { label: "Agendamentos Hoje", value: todayAppointments.length, icon: Calendar, color: "from-barber-500 to-amber-600" },
+            { label: "Total Confirmados", value: confirmedCount, icon: CheckCircle, color: "from-emerald-500 to-green-600" },
+            { label: "Total Concluídos", value: completedCount, icon: BarChart3, color: "from-blue-500 to-cyan-600" },
+            { label: "Receita Total", value: `R$ ${totalRevenue.toFixed(2).replace(".", ",")}`, icon: DollarSign, color: "from-purple-500 to-pink-600" },
           ].map((stat) => (
             <div key={stat.label} className="card p-5">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-medium text-dark-500 dark:text-dark-400 uppercase tracking-wider">
                   {stat.label}
                 </span>
-                <div
-                  className={`w-9 h-9 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center shadow-lg`}
-                >
+                <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center shadow-lg`}>
                   <stat.icon className="w-4 h-4 text-white" />
                 </div>
               </div>
@@ -215,21 +197,15 @@ export default function AdminPage() {
             filteredAppointments.map((apt) => {
               const status = statusConfig[apt.status];
               return (
-                <div
-                  key={apt.id}
-                  className="card p-5 hover:shadow-lg transition-all duration-300"
-                >
+                <div key={apt.id} className="card p-5 hover:shadow-lg transition-all duration-300">
                   <div className="flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-8">
-                    {/* Client Info */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3 mb-2">
                         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-barber-500 to-amber-600 flex items-center justify-center text-white font-bold shrink-0">
                           {apt.clientName.charAt(0)}
                         </div>
                         <div>
-                          <h3 className="font-semibold text-dark-900 dark:text-white truncate">
-                            {apt.clientName}
-                          </h3>
+                          <h3 className="font-semibold text-dark-900 dark:text-white truncate">{apt.clientName}</h3>
                           <div className="flex items-center gap-1.5 text-xs text-dark-400">
                             <Phone className="w-3 h-3" />
                             {apt.clientPhone}
@@ -238,52 +214,35 @@ export default function AdminPage() {
                       </div>
                     </div>
 
-                    {/* Service */}
                     <div className="flex items-center gap-3 min-w-[160px]">
                       <Scissors className="w-4 h-4 text-barber-500 shrink-0" />
                       <div>
-                        <div className="text-sm font-medium text-dark-900 dark:text-white">
-                          {apt.serviceName}
-                        </div>
-                        <div className="text-xs text-dark-400">
-                          {apt.serviceDuration} min
-                        </div>
+                        <div className="text-sm font-medium text-dark-900 dark:text-white">{apt.serviceName}</div>
+                        <div className="text-xs text-dark-400">{apt.serviceDuration} min</div>
                       </div>
                     </div>
 
-                    {/* Date & Time */}
                     <div className="flex items-center gap-3 min-w-[140px]">
                       <Clock className="w-4 h-4 text-barber-500 shrink-0" />
                       <div>
-                        <div className="text-sm font-medium text-dark-900 dark:text-white">
-                          {apt.time}
-                        </div>
-                        <div className="text-xs text-dark-400">
-                          {new Date(apt.date).toLocaleDateString("pt-BR")}
-                        </div>
+                        <div className="text-sm font-medium text-dark-900 dark:text-white">{apt.time}</div>
+                        <div className="text-xs text-dark-400">{new Date(apt.date).toLocaleDateString("pt-BR")}</div>
                       </div>
                     </div>
 
-                    {/* Barber */}
                     <div className="flex items-center gap-2 min-w-[120px]">
                       <User className="w-4 h-4 text-dark-400 shrink-0" />
-                      <span className="text-sm text-dark-600 dark:text-dark-400">
-                        {apt.barberName}
-                      </span>
+                      <span className="text-sm text-dark-600 dark:text-dark-400">{apt.barberName}</span>
                     </div>
 
-                    {/* Price */}
                     <div className="text-right min-w-[80px]">
                       <div className="text-lg font-display font-bold text-barber-600 dark:text-barber-400">
                         R$ {apt.servicePrice.toFixed(2).replace(".", ",")}
                       </div>
                     </div>
 
-                    {/* Status & Actions */}
                     <div className="flex items-center gap-2">
-                      <span
-                        className={`px-3 py-1 rounded-lg text-xs font-semibold ${status.bgColor} ${status.textColor}`}
-                      >
+                      <span className={`px-3 py-1 rounded-lg text-xs font-semibold ${status.bgColor} ${status.textColor}`}>
                         {status.label}
                       </span>
 

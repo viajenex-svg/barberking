@@ -63,16 +63,16 @@ export default function AgendamentoPage() {
     if (selectedDate && selectedBarber && selectedService) {
       setLoadingSlots(true);
       setSelectedTime(null);
-      // Simulate loading
-      const timer = setTimeout(() => {
-        const slots = generateTimeSlots(selectedDate, selectedBarber.id, selectedService.duration);
+      const loadSlots = async () => {
+        const slots = await generateTimeSlots(selectedDate, selectedBarber.id, selectedService.duration);
         setTimeSlots(slots);
         setLoadingSlots(false);
-      }, 300);
-      return () => clearTimeout(timer);
+      };
+      loadSlots();
+    } else {
+      setTimeSlots([]);
+      setSelectedTime(null);
     }
-    setTimeSlots([]);
-    setSelectedTime(null);
   }, [selectedDate, selectedBarber, selectedService]);
 
   const canProceed = () => {
@@ -105,10 +105,10 @@ export default function AgendamentoPage() {
     }
   };
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (!selectedService || !selectedBarber || !selectedDate || !selectedTime) return;
 
-    const appointment = createAppointment({
+    await createAppointment({
       barberId: selectedBarber.id,
       barberName: selectedBarber.name,
       serviceId: selectedService.id,

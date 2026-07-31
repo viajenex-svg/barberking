@@ -1,8 +1,9 @@
 "use client";
 
 import type { Barber, Service, Appointment, TimeSlot } from "@/types";
+import { supabase } from "./supabase";
 
-// ==================== DADOS FIXOS ====================
+// ==================== DADOS FIXOS (fallback) ====================
 
 export const barbers: Barber[] = [
   {
@@ -40,103 +41,23 @@ export const barbers: Barber[] = [
 ];
 
 export const services: Service[] = [
-  {
-    id: "s1",
-    name: "Corte Degradê",
-    description: "Corte degradê moderno com máquina e tesoura, finalização com produtos profissionais.",
-    price: 55,
-    duration: 40,
-    image: "https://images.unsplash.com/photo-1599351431202-1e0f5e07a2a0?w=600&h=400&fit=crop",
-    category: "cortes",
-  },
-  {
-    id: "s2",
-    name: "Corte Tradicional",
-    description: "Corte clássico com tesoura e máquina, estilo social ou executivo.",
-    price: 45,
-    duration: 30,
-    image: "https://images.unsplash.com/photo-1596728325488-58c87691e1af?w=600&h=400&fit=crop",
-    category: "cortes",
-  },
-  {
-    id: "s3",
-    name: "Barba Completa",
-    description: "Aparação e modelagem de barba com navalha, toalha quente e balm hidratante.",
-    price: 35,
-    duration: 25,
-    image: "https://images.unsplash.com/photo-1621607512214-68297480165e?w=600&h=400&fit=crop",
-    category: "barba",
-  },
-  {
-    id: "s4",
-    name: "Barba Desenhada",
-    description: "Barba com design personalizado, linhas definidas e acabamento com navalha.",
-    price: 40,
-    duration: 30,
-    image: "https://images.unsplash.com/photo-1621607512214-68297480165e?w=600&h=400&fit=crop",
-    category: "barba",
-  },
-  {
-    id: "s5",
-    name: "Corte + Barba",
-    description: "Combo completo: corte personalizado + barba completa com toalha quente.",
-    price: 75,
-    duration: 60,
-    image: "https://images.unsplash.com/photo-1596728325488-58c87691e1af?w=600&h=400&fit=crop",
-    category: "combos",
-  },
-  {
-    id: "s6",
-    name: "Hot Towel Shave",
-    description: "Barbear clássico com navalha, toalhas quentes e pós-barba premium.",
-    price: 65,
-    duration: 45,
-    image: "https://images.unsplash.com/photo-1585747861115-7f2b89a6c183?w=600&h=400&fit=crop",
-    category: "barba",
-  },
-  {
-    id: "s7",
-    name: "Hidratação Capilar",
-    description: "Tratamento hidratante para cabelo e couro cabeludo com produtos importados.",
-    price: 50,
-    duration: 35,
-    image: "https://images.unsplash.com/photo-1560869713-7d0a29430803?w=600&h=400&fit=crop",
-    category: "tratamentos",
-  },
-  {
-    id: "s8",
-    name: "Corte Infantil",
-    description: "Corte infantil com atendimento lúdico e paciente, deixando a criança à vontade.",
-    price: 40,
-    duration: 30,
-    image: "https://images.unsplash.com/photo-1596728325488-58c87691e1af?w=600&h=400&fit=crop",
-    category: "cortes",
-  },
-  {
-    id: "s9",
-    name: "Sobrancelha",
-    description: "Design de sobrancelha masculina com pinça e navalha para um visual mais alinhado.",
-    price: 20,
-    duration: 15,
-    image: "https://images.unsplash.com/photo-1621607512214-68297480165e?w=600&h=400&fit=crop",
-    category: "extras",
-  },
-  {
-    id: "s10",
-    name: "Combo Premium",
-    description: "Corte + Barba + Hidratação + Sobrancelha. Experiencía completa de cuidado masculino.",
-    price: 120,
-    duration: 90,
-    image: "https://images.unsplash.com/photo-1596728325488-58c87691e1af?w=600&h=400&fit=crop",
-    category: "combos",
-  },
+  { id: "s1", name: "Corte Degradê", description: "Corte degradê moderno com máquina e tesoura, finalização com produtos profissionais.", price: 55, duration: 40, image: "https://images.unsplash.com/photo-1599351431202-1e0f5e07a2a0?w=600&h=400&fit=crop", category: "cortes" },
+  { id: "s2", name: "Corte Tradicional", description: "Corte clássico com tesoura e máquina, estilo social ou executivo.", price: 45, duration: 30, image: "https://images.unsplash.com/photo-1596728325488-58c87691e1af?w=600&h=400&fit=crop", category: "cortes" },
+  { id: "s3", name: "Barba Completa", description: "Aparação e modelagem de barba com navalha, toalha quente e balm hidratante.", price: 35, duration: 25, image: "https://images.unsplash.com/photo-1621607512214-68297480165e?w=600&h=400&fit=crop", category: "barba" },
+  { id: "s4", name: "Barba Desenhada", description: "Barba com design personalizado, linhas definidas e acabamento com navalha.", price: 40, duration: 30, image: "https://images.unsplash.com/photo-1621607512214-68297480165e?w=600&h=400&fit=crop", category: "barba" },
+  { id: "s5", name: "Corte + Barba", description: "Combo completo: corte personalizado + barba completa com toalha quente.", price: 75, duration: 60, image: "https://images.unsplash.com/photo-1596728325488-58c87691e1af?w=600&h=400&fit=crop", category: "combos" },
+  { id: "s6", name: "Hot Towel Shave", description: "Barbear clássico com navalha, toalhas quentes e pós-barba premium.", price: 65, duration: 45, image: "https://images.unsplash.com/photo-1585747861115-7f2b89a6c183?w=600&h=400&fit=crop", category: "barba" },
+  { id: "s7", name: "Hidratação Capilar", description: "Tratamento hidratante para cabelo e couro cabeludo com produtos importados.", price: 50, duration: 35, image: "https://images.unsplash.com/photo-1560869713-7d0a29430803?w=600&h=400&fit=crop", category: "tratamentos" },
+  { id: "s8", name: "Corte Infantil", description: "Corte infantil com atendimento lúdico e paciente, deixando a criança à vontade.", price: 40, duration: 30, image: "https://images.unsplash.com/photo-1596728325488-58c87691e1af?w=600&h=400&fit=crop", category: "cortes" },
+  { id: "s9", name: "Sobrancelha", description: "Design de sobrancelha masculina com pinça e navalha para um visual mais alinhado.", price: 20, duration: 15, image: "https://images.unsplash.com/photo-1621607512214-68297480165e?w=600&h=400&fit=crop", category: "extras" },
+  { id: "s10", name: "Combo Premium", description: "Corte + Barba + Hidratação + Sobrancelha. Experiência completa de cuidado masculino.", price: 120, duration: 90, image: "https://images.unsplash.com/photo-1596728325488-58c87691e1af?w=600&h=400&fit=crop", category: "combos" },
 ];
 
-// ==================== STORE (localStorage) ====================
+// ==================== LOCALSTORAGE FALLBACK ====================
 
 const STORAGE_KEY = "barber_shop_appointments";
 
-function getStoredAppointments(): Appointment[] {
+function getStoredLocal(): Appointment[] {
   if (typeof window === "undefined") return [];
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -146,65 +67,212 @@ function getStoredAppointments(): Appointment[] {
   }
 }
 
-function setStoredAppointments(appointments: Appointment[]) {
+function setStoredLocal(appointments: Appointment[]) {
   if (typeof window === "undefined") return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(appointments));
 }
 
-export function getAppointments(): Appointment[] {
-  return getStoredAppointments();
+// ==================== APPOINTMENTS (Supabase + fallback) ====================
+
+export async function getAppointments(): Promise<Appointment[]> {
+  try {
+    const { data, error } = await supabase
+      .from("appointments")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    return (data || []).map((a: any) => ({
+      id: a.id,
+      barberId: a.barber_id,
+      barberName: a.barber_name,
+      serviceId: a.service_id,
+      serviceName: a.service_name,
+      servicePrice: Number(a.service_price),
+      serviceDuration: a.service_duration,
+      clientName: a.client_name,
+      clientPhone: a.client_phone,
+      clientEmail: a.client_email || "",
+      date: a.date,
+      time: a.time,
+      status: a.status,
+      notes: a.notes || "",
+      createdAt: a.created_at,
+    }));
+  } catch {
+    // Fallback to localStorage
+    return getStoredLocal();
+  }
 }
 
-export function createAppointment(
+export async function createAppointment(
   appointment: Omit<Appointment, "id" | "createdAt">
-): Appointment {
-  const appointments = getStoredAppointments();
-  const newAppointment: Appointment = {
-    ...appointment,
-    id: `apt_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-    createdAt: new Date().toISOString(),
-    status: "confirmed",
-  };
-  appointments.push(newAppointment);
-  setStoredAppointments(appointments);
-  return newAppointment;
+): Promise<Appointment | null> {
+  try {
+    const { data, error } = await supabase
+      .from("appointments")
+      .insert({
+        barber_id: appointment.barberId,
+        barber_name: appointment.barberName,
+        service_id: appointment.serviceId,
+        service_name: appointment.serviceName,
+        service_price: appointment.servicePrice,
+        service_duration: appointment.serviceDuration,
+        client_name: appointment.clientName,
+        client_phone: appointment.clientPhone,
+        client_email: appointment.clientEmail,
+        date: appointment.date,
+        time: appointment.time,
+        status: appointment.status || "confirmed",
+        notes: appointment.notes || "",
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    if (!data) return null;
+
+    return {
+      id: data.id,
+      barberId: data.barber_id,
+      barberName: data.barber_name,
+      serviceId: data.service_id,
+      serviceName: data.service_name,
+      servicePrice: Number(data.service_price),
+      serviceDuration: data.service_duration,
+      clientName: data.client_name,
+      clientPhone: data.client_phone,
+      clientEmail: data.client_email || "",
+      date: data.date,
+      time: data.time,
+      status: data.status,
+      notes: data.notes || "",
+      createdAt: data.created_at,
+    };
+  } catch {
+    // Fallback to localStorage
+    const localAppts = getStoredLocal();
+    const newAppointment: Appointment = {
+      ...appointment,
+      id: `apt_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      createdAt: new Date().toISOString(),
+      status: "confirmed",
+    };
+    localAppts.push(newAppointment);
+    setStoredLocal(localAppts);
+    return newAppointment;
+  }
 }
 
-export function updateAppointmentStatus(
+export async function updateAppointmentStatus(
   id: string,
   status: Appointment["status"]
-): Appointment | null {
-  const appointments = getStoredAppointments();
-  const index = appointments.findIndex((a) => a.id === id);
-  if (index === -1) return null;
-  appointments[index].status = status;
-  setStoredAppointments(appointments);
-  return appointments[index];
+): Promise<Appointment | null> {
+  try {
+    const { data, error } = await supabase
+      .from("appointments")
+      .update({ status })
+      .eq("id", id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    if (!data) return null;
+
+    return {
+      id: data.id,
+      barberId: data.barber_id,
+      barberName: data.barber_name,
+      serviceId: data.service_id,
+      serviceName: data.service_name,
+      servicePrice: Number(data.service_price),
+      serviceDuration: data.service_duration,
+      clientName: data.client_name,
+      clientPhone: data.client_phone,
+      clientEmail: data.client_email || "",
+      date: data.date,
+      time: data.time,
+      status: data.status,
+      notes: data.notes || "",
+      createdAt: data.created_at,
+    };
+  } catch {
+    // Fallback to localStorage
+    const localAppts = getStoredLocal();
+    const index = localAppts.findIndex((a) => a.id === id);
+    if (index === -1) return null;
+    localAppts[index].status = status;
+    setStoredLocal(localAppts);
+    return localAppts[index];
+  }
 }
 
-export function deleteAppointment(id: string): boolean {
-  const appointments = getStoredAppointments();
-  const filtered = appointments.filter((a) => a.id !== id);
-  if (filtered.length === appointments.length) return false;
-  setStoredAppointments(filtered);
-  return true;
+export async function deleteAppointment(id: string): Promise<boolean> {
+  try {
+    const { error } = await supabase
+      .from("appointments")
+      .delete()
+      .eq("id", id);
+
+    if (error) throw error;
+    return true;
+  } catch {
+    // Fallback to localStorage
+    const localAppts = getStoredLocal();
+    const filtered = localAppts.filter((a) => a.id !== id);
+    if (filtered.length === localAppts.length) return false;
+    setStoredLocal(filtered);
+    return true;
+  }
 }
 
-// ==================== GERADOR DE HORÁRIOS ====================
+// ==================== GERADOR DE HORÁRIOS (Supabase-aware) ====================
 
-const OPENING_TIME = 8; // 08:00
-const CLOSING_TIME = 19; // 19:00
-const SLOT_INTERVAL = 30; // 30 min
+const OPENING_TIME = 8;
+const CLOSING_TIME = 19;
+const SLOT_INTERVAL = 30;
 
-export function generateTimeSlots(
+export async function generateTimeSlots(
   date: string,
   barberId: string,
   duration: number
-): TimeSlot[] {
+): Promise<TimeSlot[]> {
   const slots: TimeSlot[] = [];
-  const appointments = getStoredAppointments().filter(
-    (a) => a.date === date && a.barberId === barberId && a.status === "confirmed"
-  );
+
+  // Try to get appointments from Supabase
+  let appointments: Appointment[] = [];
+  try {
+    const { data } = await supabase
+      .from("appointments")
+      .select("*")
+      .eq("date", date)
+      .eq("barber_id", barberId)
+      .in("status", ["confirmed"]);
+    appointments = (data || []).map((a: any) => ({
+      id: a.id,
+      barberId: a.barber_id,
+      barberName: a.barber_name,
+      serviceId: a.service_id,
+      serviceName: a.service_name,
+      servicePrice: Number(a.service_price),
+      serviceDuration: a.service_duration,
+      clientName: a.client_name,
+      clientPhone: a.client_phone,
+      clientEmail: a.client_email || "",
+      date: a.date,
+      time: a.time,
+      status: a.status,
+      notes: a.notes || "",
+      createdAt: a.created_at,
+    }));
+  } catch {
+    // Fallback to localStorage
+    appointments = getStoredLocal().filter(
+      (a) => a.date === date && a.barberId === barberId && a.status === "confirmed"
+    );
+  }
 
   // Check if it's Sunday (0) - closed
   const dayOfWeek = new Date(date).getDay();
