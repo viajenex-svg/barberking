@@ -19,6 +19,11 @@ const TELEGRAM_CHAT_ID =
 const TELEGRAM_BOT_USERNAME =
   process.env.TELEGRAM_BOT_USERNAME || "";
 
+// O webhook do Telegram só persiste o chat_id do cliente via Supabase,
+// então o envio direto ao cliente exige Supabase configurado.
+const SUPABASE_CONFIGURED =
+  !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+
 const FROM_EMAIL =
   process.env.NOTIFICATION_FROM_EMAIL || "naoresponda@barberking.com.br";
 const BARBER_SHOP_NAME = "BarberKing";
@@ -441,6 +446,8 @@ export async function sendReminder(apt: Appointment): Promise<NotificationResult
 export interface NotificationConfigStatus {
   emailConfigured: boolean;
   telegramConfigured: boolean;
+  supabaseConfigured: boolean;
+  clientTelegramEnabled: boolean;
   emailSender: string;
   telegramBotUsername: string;
   telegramChatId: string;
@@ -452,6 +459,9 @@ export function getNotificationConfig(): NotificationConfigStatus {
   return {
     emailConfigured: !!RESEND_API_KEY,
     telegramConfigured: !!(TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID),
+    supabaseConfigured: SUPABASE_CONFIGURED,
+    // Envio direto ao cliente exige bot + chat_id da loja + Supabase (webhook persiste via Supabase)
+    clientTelegramEnabled: !!(TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID && SUPABASE_CONFIGURED),
     emailSender: FROM_EMAIL,
     telegramBotUsername: TELEGRAM_BOT_USERNAME,
     telegramChatId: TELEGRAM_CHAT_ID,
@@ -463,8 +473,10 @@ export function getNotificationConfig(): NotificationConfigStatus {
 /**
  * Gera o link de ativação para o cliente receber notificações direto no Telegram.
  * Quando o cliente clica, o bot recebe /start <appointmentId> e captura o chat_id dele.
+ * Só gera o link se o bot estiver configurado E o Supabase estiver disponível (o
+ * webhook persiste o chat_id via Supabase).
  */
 export function getTelegramActivationLink(appointmentId: string): string {
-  if (!TELEGRAM_BOT_USERNAME) return "";
+  if (!TELEGRAM_BOT_USERNAME || !SUPABASE_CONFIGURED) return "";
   return `https://t.me/${TELEGRAM_BOT_USERNAME}?start=${appointmentId}`;
 }

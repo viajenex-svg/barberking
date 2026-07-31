@@ -131,7 +131,7 @@ export default function AgendamentoPage() {
       const cfgRes = await fetch("/api/notifications/send");
       const cfgData = await cfgRes.json();
       const cfg = cfgData?.data;
-      if (cfg?.telegramConfigured && cfg?.telegramBotUsername && appointment) {
+      if (cfg?.clientTelegramEnabled && cfg?.telegramBotUsername && appointment) {
         setTelegramActivationLink(
           `https://t.me/${cfg.telegramBotUsername.replace("@", "")}?start=${appointment.id}`
         );

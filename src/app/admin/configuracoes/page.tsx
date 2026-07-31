@@ -18,6 +18,8 @@ import {
 interface ConfigStatus {
   emailConfigured: boolean;
   telegramConfigured: boolean;
+  supabaseConfigured: boolean;
+  clientTelegramEnabled: boolean;
   emailSender: string;
   telegramBotUsername: string;
   telegramChatId: string;
@@ -254,7 +256,7 @@ export default function ConfiguracoesPage() {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 onClick={handleSetupWebhook}
-                disabled={settingWebhook || !config?.telegramConfigured}
+                disabled={settingWebhook || !config?.clientTelegramEnabled}
                 className="btn-secondary flex items-center gap-2 text-xs"
               >
                 {settingWebhook ? (
@@ -268,11 +270,19 @@ export default function ConfiguracoesPage() {
                 Necessário para capturar o chat_id do cliente (roda uma vez após o deploy).
               </span>
             </div>
-            <p className="text-xs text-amber-600 dark:text-amber-500 mt-3">
-              ⚠️ O envio direto ao cliente requer o <strong>Supabase configurado</strong> (as variáveis
-              NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY) e a tabela <code>appointments</code>
-              com a coluna <code>client_telegram_chat_id</code> (executar o <code>schema.sql</code>).
-            </p>
+            {config?.clientTelegramEnabled ? (
+              <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-3">
+                ✅ Tudo pronto! O botão "Ativar notificações no Telegram" já aparece para os clientes
+                na tela de confirmação do agendamento e no email de confirmação.
+              </p>
+            ) : (
+              <p className="text-xs text-amber-600 dark:text-amber-500 mt-3">
+                ⚠️ Para ativar o envio direto ao cliente, configure:
+                TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_BOT_USERNAME e o
+                <strong> Supabase </strong> (NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY),
+                além de executar o <code>schema.sql</code> (coluna <code>client_telegram_chat_id</code>).
+              </p>
+            )}
             {webhookResult && (
               <div className="mt-3 p-3 rounded-lg bg-white dark:bg-dark-800/60 border border-dark-100 dark:border-dark-700">
                 {webhookResult.success ? (
