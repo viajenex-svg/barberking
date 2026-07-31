@@ -32,6 +32,7 @@ export interface Appointment {
   serviceDuration: number;
   clientName: string;
   clientTelegram?: string;
+  clientTelegramChatId?: string;
   clientEmail: string;
   date: string;
   time: string;

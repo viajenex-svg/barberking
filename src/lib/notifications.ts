@@ -117,6 +117,20 @@ function buildConfirmationEmailHtml(apt: Appointment): string {
                 </tr>
               </table>
 
+              <!-- Ativar Telegram -->
+              ${
+                getTelegramActivationLink(apt.id)
+                  ? `<table width="100%" cellpadding="0" cellspacing="0" style="background:#e0f2fe;border:1px solid #bae6fd;border-radius:12px;padding:16px;margin-bottom:24px">
+                <tr>
+                  <td style="text-align:center">
+                    <p style="font-size:13px;color:#0369a1;margin:0 0 12px"><strong>📲 Receba os avisos no Telegram</strong><br/>Ative para receber a confirmação e o lembrete direto no seu Telegram.</p>
+                    <a href="${getTelegramActivationLink(apt.id)}" style="display:inline-block;background:#0ea5e9;color:#ffffff;text-decoration:none;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600">📲 Ativar notificações no Telegram</a>
+                  </td>
+                </tr>
+              </table>`
+                  : ""
+              }
+
               <!-- Info -->
               <table width="100%" cellpadding="0" cellspacing="0" style="background:#fef3c7;border-radius:12px;padding:16px;margin-bottom:24px">
                 <tr>
@@ -269,9 +283,12 @@ Olá <b>${escapeHtml(apt.clientName)}</b>${clientTag}! Seu agendamento é <b>AMA
 <b>Te esperamos lá!</b> 🙌`;
 }
 
-async function sendTelegram(message: string) {
-  if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) {
+async function sendTelegram(message: string, chatId?: string) {
+  const targetChatId = chatId || TELEGRAM_CHAT_ID;
+
+  if (!TELEGRAM_BOT_TOKEN || !targetChatId) {
     console.log("[Telegram] Bot não configurado. Simulando envio:");
+    console.log(`  Para: ${targetChatId || "(sem chat)"}`);
     console.log(`  Mensagem: ${message.slice(0, 200)}...`);
     return { success: true, simulated: true };
   }
@@ -283,7 +300,7 @@ async function sendTelegram(message: string) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          chat_id: TELEGRAM_CHAT_ID,
+          chat_id: targetChatId,
           text: message,
           parse_mode: "HTML",
           disable_web_page_preview: true,
@@ -352,6 +369,7 @@ export interface NotificationResult {
   success: boolean;
   email?: { success: boolean; simulated?: boolean; id?: string; error?: string };
   telegram?: { success: boolean; simulated?: boolean; id?: string; error?: string };
+  telegramClient?: { success: boolean; simulated?: boolean; id?: string; error?: string };
 }
 
 export async function sendConfirmation(apt: Appointment): Promise<NotificationResult> {
@@ -368,10 +386,20 @@ export async function sendConfirmation(apt: Appointment): Promise<NotificationRe
     if (!result.email.success) result.success = false;
   }
 
-  // Enviar Telegram (para a barbearia/chat configurado)
-  console.log("[Notificações] Enviando confirmação por Telegram...");
+  // Enviar Telegram para a barbearia/chat configurado
+  console.log("[Notificações] Enviando confirmação por Telegram (barbearia)...");
   result.telegram = await sendTelegram(buildConfirmationTelegram(apt));
   if (result.telegram && !result.telegram.success) result.success = false;
+
+  // Enviar Telegram direto para o cliente (se ele ativou as notificações)
+  if (apt.clientTelegramChatId) {
+    console.log(`[Notificações] Enviando confirmação por Telegram para o cliente (chat ${apt.clientTelegramChatId})...`);
+    result.telegramClient = await sendTelegram(
+      buildConfirmationTelegram(apt),
+      apt.clientTelegramChatId
+    );
+    if (result.telegramClient && !result.telegramClient.success) result.success = false;
+  }
 
   return result;
 }
@@ -390,10 +418,20 @@ export async function sendReminder(apt: Appointment): Promise<NotificationResult
     if (!result.email.success) result.success = false;
   }
 
-  // Enviar Telegram (para a barbearia/chat configurado)
-  console.log("[Notificações] Enviando lembrete por Telegram...");
+  // Enviar Telegram para a barbearia/chat configurado
+  console.log("[Notificações] Enviando lembrete por Telegram (barbearia)...");
   result.telegram = await sendTelegram(buildReminderTelegram(apt));
   if (result.telegram && !result.telegram.success) result.success = false;
+
+  // Enviar Telegram direto para o cliente (se ele ativou as notificações)
+  if (apt.clientTelegramChatId) {
+    console.log(`[Notificações] Enviando lembrete por Telegram para o cliente (chat ${apt.clientTelegramChatId})...`);
+    result.telegramClient = await sendTelegram(
+      buildReminderTelegram(apt),
+      apt.clientTelegramChatId
+    );
+    if (result.telegramClient && !result.telegramClient.success) result.success = false;
+  }
 
   return result;
 }
@@ -420,4 +458,13 @@ export function getNotificationConfig(): NotificationConfigStatus {
     barberShopName: BARBER_SHOP_NAME,
     barberShopAddress: BARBER_SHOP_ADDRESS,
   };
+}
+
+/**
+ * Gera o link de ativação para o cliente receber notificações direto no Telegram.
+ * Quando o cliente clica, o bot recebe /start <appointmentId> e captura o chat_id dele.
+ */
+export function getTelegramActivationLink(appointmentId: string): string {
+  if (!TELEGRAM_BOT_USERNAME) return "";
+  return `https://t.me/${TELEGRAM_BOT_USERNAME}?start=${appointmentId}`;
 }

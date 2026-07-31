@@ -48,6 +48,7 @@ export async function GET() {
           serviceDuration: a.service_duration,
           clientName: a.client_name,
           clientTelegram: a.client_telegram || "",
+          clientTelegramChatId: a.client_telegram_chat_id || "",
           clientEmail: a.client_email || "",
           date: a.date,
           time: a.time,

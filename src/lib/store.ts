@@ -65,6 +65,7 @@ export async function getAppointments(): Promise<Appointment[]> {
           serviceDuration: a.service_duration,
           clientName: a.client_name,
           clientTelegram: a.client_telegram || "",
+          clientTelegramChatId: a.client_telegram_chat_id || "",
           clientEmail: a.client_email || "",
           date: a.date,
           time: a.time,
@@ -96,6 +97,7 @@ export async function createAppointment(
           service_duration: appointment.serviceDuration,
           client_name: appointment.clientName,
           client_telegram: appointment.clientTelegram || "",
+          client_telegram_chat_id: appointment.clientTelegramChatId || "",
           client_email: appointment.clientEmail,
           date: appointment.date,
           time: appointment.time,
@@ -116,6 +118,7 @@ export async function createAppointment(
           serviceDuration: data.service_duration,
           clientName: data.client_name,
           clientTelegram: data.client_telegram || "",
+          clientTelegramChatId: data.client_telegram_chat_id || "",
           clientEmail: data.client_email || "",
           date: data.date,
           time: data.time,
@@ -166,6 +169,7 @@ export async function updateAppointmentStatus(
           serviceDuration: data.service_duration,
           clientName: data.client_name,
           clientTelegram: data.client_telegram || "",
+          clientTelegramChatId: data.client_telegram_chat_id || "",
           clientEmail: data.client_email || "",
           date: data.date,
           time: data.time,
@@ -206,6 +210,8 @@ export async function deleteAppointment(id: string): Promise<boolean> {
   return true;
 }
 
+
+
 // ==================== GERADOR DE HORÁRIOS ====================
 
 const OPENING_TIME = 8;
@@ -241,6 +247,7 @@ export async function generateTimeSlots(
           serviceDuration: a.service_duration,
           clientName: a.client_name,
           clientTelegram: a.client_telegram || "",
+          clientTelegramChatId: a.client_telegram_chat_id || "",
           clientEmail: a.client_email || "",
           date: a.date,
           time: a.time,

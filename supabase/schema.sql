@@ -10,6 +10,7 @@ ALTER TABLE IF EXISTS appointments DISABLE ROW LEVEL SECURITY;
 
 -- 0.1 Migração (se a tabela já existir com schema antigo - client_phone)
 ALTER TABLE IF EXISTS appointments ADD COLUMN IF NOT EXISTS client_telegram TEXT DEFAULT '';
+ALTER TABLE IF EXISTS appointments ADD COLUMN IF NOT EXISTS client_telegram_chat_id TEXT DEFAULT '';
 ALTER TABLE IF EXISTS appointments ALTER COLUMN client_phone DROP NOT NULL;
 
 -- 1. Criar tabela de barbeiros
@@ -46,6 +47,7 @@ CREATE TABLE IF NOT EXISTS appointments (
   service_duration INT NOT NULL,
   client_name TEXT NOT NULL,
   client_telegram TEXT DEFAULT '',
+  client_telegram_chat_id TEXT DEFAULT '',
   client_email TEXT NOT NULL DEFAULT '',
   date TEXT NOT NULL,
   time TEXT NOT NULL,

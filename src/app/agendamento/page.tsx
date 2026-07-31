@@ -11,6 +11,7 @@ import {
   CheckCircle,
   Sparkles,
   MessageSquare,
+  Send,
 } from "lucide-react";
 import { services, barbers, generateTimeSlots, createAppointment } from "@/lib/store";
 import ServiceCard from "@/components/ServiceCard";
@@ -43,6 +44,7 @@ export default function AgendamentoPage() {
   const [clientEmail, setClientEmail] = useState("");
   const [notes, setNotes] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
+  const [telegramActivationLink, setTelegramActivationLink] = useState("");
   const sectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -124,6 +126,20 @@ export default function AgendamentoPage() {
       notes,
     });
 
+    // Verifica se o bot do Telegram está configurado para exibir o link de ativação
+    try {
+      const cfgRes = await fetch("/api/notifications/send");
+      const cfgData = await cfgRes.json();
+      const cfg = cfgData?.data;
+      if (cfg?.telegramConfigured && cfg?.telegramBotUsername && appointment) {
+        setTelegramActivationLink(
+          `https://t.me/${cfg.telegramBotUsername.replace("@", "")}?start=${appointment.id}`
+        );
+      }
+    } catch {
+      // Sem link de ativação disponível
+    }
+
     // Enviar notificação de confirmação
     if (appointment && (appointment.clientEmail || appointment.clientTelegram)) {
       try {
@@ -156,6 +172,7 @@ export default function AgendamentoPage() {
     setClientEmail("");
     setNotes("");
     setShowSuccess(false);
+    setTelegramActivationLink("");
   };
 
   if (showSuccess) {
@@ -197,6 +214,38 @@ export default function AgendamentoPage() {
               </span>
             </div>
           </div>
+
+          {/* Ativar notificações no Telegram */}
+          {telegramActivationLink && (
+            <div className="mb-8 p-6 rounded-2xl bg-gradient-to-br from-sky-500/10 to-blue-600/10 border border-sky-300/40 dark:border-sky-500/30">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shrink-0">
+                  <Send className="w-5 h-5 text-white" />
+                </div>
+                <div className="text-left">
+                  <h3 className="font-display font-semibold text-dark-900 dark:text-white">
+                    Receba avisos no Telegram 📲
+                  </h3>
+                  <p className="text-xs text-dark-500 dark:text-dark-400">
+                    Ative para receber a confirmação e o lembrete direto no seu Telegram.
+                  </p>
+                </div>
+              </div>
+              <a
+                href={telegramActivationLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-primary w-full flex items-center justify-center gap-2"
+              >
+                <Send className="w-4 h-4" />
+                Ativar notificações no Telegram
+              </a>
+              <p className="text-xs text-dark-400 dark:text-dark-500 mt-2">
+                1. Clique no botão · 2. Toque em <strong>Iniciar</strong> no bot · Pronto! ✅
+              </p>
+            </div>
+          )}
+
           <div className="flex gap-4 justify-center">
             <button onClick={resetForm} className="btn-secondary">
               Novo Agendamento

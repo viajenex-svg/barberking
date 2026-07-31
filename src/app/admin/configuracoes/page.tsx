@@ -39,6 +39,8 @@ export default function ConfiguracoesPage() {
   const [sending, setSending] = useState(false);
   const [cronResult, setCronResult] = useState<any>(null);
   const [runningCron, setRunningCron] = useState(false);
+  const [webhookResult, setWebhookResult] = useState<any>(null);
+  const [settingWebhook, setSettingWebhook] = useState(false);
 
   useEffect(() => {
     loadConfig();
@@ -83,6 +85,20 @@ export default function ConfiguracoesPage() {
       setTestResult({ success: false });
     }
     setSending(false);
+  };
+
+  const handleSetupWebhook = async () => {
+    setSettingWebhook(true);
+    setWebhookResult(null);
+
+    try {
+      const res = await fetch("/api/telegram/setup");
+      const data = await res.json();
+      setWebhookResult(data);
+    } catch {
+      setWebhookResult({ success: false, error: "Erro ao registrar o webhook" });
+    }
+    setSettingWebhook(false);
   };
 
   const handleRunCron = async () => {
@@ -222,6 +238,52 @@ export default function ConfiguracoesPage() {
               <CheckCircle className="w-4 h-4 shrink-0" />
               O Telegram é <strong>100% gratuito e sem limites de mensagens</strong> — perfeito para lembretes de agendamento.
             </p>
+          </div>
+
+          {/* Clientes no Telegram */}
+          <div className="mt-4 p-4 rounded-xl border border-sky-200 dark:border-sky-800/30 bg-sky-50 dark:bg-sky-950/10">
+            <h3 className="font-semibold text-dark-900 dark:text-white text-sm mb-2 flex items-center gap-2">
+              <Send className="w-4 h-4 text-sky-500" />
+              📲 Clientes também podem receber no Telegram
+            </h3>
+            <p className="text-xs text-dark-500 dark:text-dark-400 mb-3">
+              Depois de agendar, o cliente vê um botão <strong>"Ativar notificações no Telegram"</strong>.
+              Ao clicar, ele ativa o bot e passa a receber a confirmação e os lembretes <strong>direto no Telegram dele</strong>
+              — além da barbearia continuar recebendo no chat configurado.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                onClick={handleSetupWebhook}
+                disabled={settingWebhook || !config?.telegramConfigured}
+                className="btn-secondary flex items-center gap-2 text-xs"
+              >
+                {settingWebhook ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Send className="w-3.5 h-3.5" />
+                )}
+                {settingWebhook ? "Registrando..." : "Registrar Webhook do Bot"}
+              </button>
+              <span className="text-xs text-dark-400 dark:text-dark-500">
+                Necessário para capturar o chat_id do cliente (roda uma vez após o deploy).
+              </span>
+            </div>
+            <p className="text-xs text-amber-600 dark:text-amber-500 mt-3">
+              ⚠️ O envio direto ao cliente requer o <strong>Supabase configurado</strong> (as variáveis
+              NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY) e a tabela <code>appointments</code>
+              com a coluna <code>client_telegram_chat_id</code> (executar o <code>schema.sql</code>).
+            </p>
+            {webhookResult && (
+              <div className="mt-3 p-3 rounded-lg bg-white dark:bg-dark-800/60 border border-dark-100 dark:border-dark-700">
+                {webhookResult.success ? (
+                  <p className="text-xs text-emerald-600 dark:text-emerald-400">
+                    ✅ Webhook registrado em: <code className="break-all">{webhookResult.webhookUrl}</code>
+                  </p>
+                ) : (
+                  <p className="text-xs text-red-500">❌ {webhookResult.error}</p>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
