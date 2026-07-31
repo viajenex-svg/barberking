@@ -43,9 +43,9 @@ export default function Navbar() {
             <img
               src="/logo.png"
               alt="Logo BarberKing"
-              width={40}
-              height={40}
-              className="w-10 h-10 rounded-xl object-cover shadow-lg shadow-barber-500/25 group-hover:shadow-barber-500/40 group-hover:scale-105 transition-all duration-300"
+              width={44}
+              height={44}
+              className="w-11 h-11 rounded-lg object-cover ring-1 ring-black/10 dark:ring-white/15 bg-dark-900 shadow-lg shadow-barber-500/25 group-hover:shadow-barber-500/40 group-hover:scale-105 transition-all duration-300"
             />
             <div className="flex flex-col">
               <span className="text-lg font-display font-bold text-dark-900 dark:text-white leading-tight">

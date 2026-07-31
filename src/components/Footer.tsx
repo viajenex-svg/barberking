@@ -14,9 +14,9 @@ export default function Footer() {
               <img
                 src="/logo.png"
                 alt="Logo BarberKing"
-                width={40}
-                height={40}
-                className="w-10 h-10 rounded-xl object-cover"
+                width={44}
+                height={44}
+                className="w-11 h-11 rounded-lg object-cover ring-1 ring-white/15 bg-dark-900"
               />
               <div>
                 <span className="text-lg font-display font-bold text-white">
