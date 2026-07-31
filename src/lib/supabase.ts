@@ -9,11 +9,13 @@ const supabaseAnonKey =
 const hasCredentials = !!(supabaseUrl && supabaseAnonKey);
 
 // Client-side Supabase client (uses anon key)
+// persistSession: true — necessário para o login com Google (mantém a sessão)
 export const supabase = hasCredentials
   ? createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
-        persistSession: false,
-        autoRefreshToken: false,
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
       },
     })
   : null;

@@ -108,6 +108,7 @@ export default function HeroSection() {
                 <img
                   src="https://images.unsplash.com/photo-1585747861115-7f2b89a6c183?w=800&h=1000&fit=crop"
                   alt="Barbearia Premium"
+                  fetchPriority="high"
                   className="w-full h-[600px] object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-dark-950 via-transparent to-transparent" />

@@ -29,6 +29,8 @@ import ServiceCard from "@/components/ServiceCard";
 import BarberCard from "@/components/BarberCard";
 import ScheduleCalendar from "@/components/ScheduleCalendar";
 import TimeSlotPicker from "@/components/TimeSlotPicker";
+import GoogleLoginButton from "@/components/GoogleLoginButton";
+import { getCurrentUser, type AppUser } from "@/lib/auth";
 import type { Service, Barber } from "@/types";
 
 type Step = "service" | "barber" | "date" | "time" | "info" | "payment" | "confirm";
@@ -54,6 +56,7 @@ export default function AgendamentoPage() {
   const [clientName, setClientName] = useState("");
   const [clientTelegram, setClientTelegram] = useState("");
   const [clientEmail, setClientEmail] = useState("");
+  const [loggedUser, setLoggedUser] = useState<AppUser | null>(null);
   const [notes, setNotes] = useState("");
   const [showSuccess, setShowSuccess] = useState(false);
   const [telegramActivationLink, setTelegramActivationLink] = useState("");
@@ -81,6 +84,17 @@ export default function AgendamentoPage() {
   // Carrega as configurações do PIX (chave da barbearia)
   useEffect(() => {
     setPixSettings(getPixSettings());
+  }, []);
+
+  // Preenche automaticamente nome/email se o cliente estiver logado com Google
+  useEffect(() => {
+    getCurrentUser().then((u) => {
+      if (u) {
+        setLoggedUser(u);
+        if (u.email) setClientEmail((prev) => prev || u.email);
+        if (u.name) setClientName((prev) => prev || u.name);
+      }
+    });
   }, []);
 
   // Gera o PIX quando o cliente chega na etapa de pagamento
@@ -684,6 +698,37 @@ export default function AgendamentoPage() {
               </div>
 
               <div className="card p-8 space-y-6">
+                {/* Login Google */}
+                {loggedUser ? (
+                  <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/40">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
+                      {loggedUser.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-300 truncate">
+                        Logado como {loggedUser.name}
+                      </p>
+                      <p className="text-xs text-emerald-700/70 dark:text-emerald-400/70 truncate">
+                        {loggedUser.email} — seus dados já estão preenchidos
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-xl bg-dark-50 dark:bg-dark-800/60 border border-dark-100 dark:border-dark-700">
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-dark-700 dark:text-dark-300">
+                          Quer agendar mais rápido?
+                        </p>
+                        <p className="text-xs text-dark-400 dark:text-dark-500">
+                          Entre com sua conta Google e preenchemos seus dados automaticamente.
+                        </p>
+                      </div>
+                      <GoogleLoginButton compact />
+                    </div>
+                  </div>
+                )}
+
                 {/* Summary */}
                 <div className="space-y-2 pb-6 border-b border-dark-100 dark:border-dark-800">
                   <div className="flex justify-between text-sm">

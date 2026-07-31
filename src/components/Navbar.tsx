@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Scissors, Menu, X, Calendar, Settings, Home } from "lucide-react";
+import GoogleLoginButton from "./GoogleLoginButton";
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
@@ -63,9 +64,12 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
+            <div className="ml-2">
+              <GoogleLoginButton compact />
+            </div>
             <Link
               href="/agendamento"
-              className="ml-3 btn-primary !py-2.5 !px-5 !text-sm flex items-center gap-2"
+              className="ml-2 btn-primary !py-2.5 !px-5 !text-sm flex items-center gap-2"
             >
               <Calendar className="w-4 h-4" />
               Agendar Agora
@@ -89,7 +93,7 @@ export default function Navbar() {
         {/* Mobile Menu */}
         <div
           className={`md:hidden transition-all duration-300 overflow-hidden ${
-            isOpen ? "max-h-96 opacity-100 pb-6" : "max-h-0 opacity-0"
+            isOpen ? "max-h-[70vh] overflow-y-auto opacity-100 pb-6" : "max-h-0 opacity-0"
           }`}
         >
           <div className="flex flex-col gap-1 pt-2 border-t border-dark-200/50 dark:border-dark-700/50">
@@ -113,6 +117,9 @@ export default function Navbar() {
               <Calendar className="w-4 h-4 inline mr-2" />
               Agendar Agora
             </Link>
+            <div className="mt-3 border-t border-dark-200/50 dark:border-dark-700/50 pt-4 flex justify-center">
+              <GoogleLoginButton />
+            </div>
           </div>
         </div>
       </div>

@@ -14,8 +14,10 @@ import {
   Bot,
   ExternalLink,
   QrCode,
+  LogIn,
 } from "lucide-react";
 import { getPixSettings, savePixSettings } from "@/lib/pix";
+import { isSupabaseAvailable } from "@/lib/supabase";
 
 interface ConfigStatus {
   emailConfigured: boolean;
@@ -478,6 +480,87 @@ export default function ConfiguracoesPage() {
                 <strong> Sem taxas e sem gateway — o PIX vai direto para a sua conta.</strong>
               </span>
             </p>
+          </div>
+        </div>
+
+        {/* Login com Google */}
+        <div className="card p-6 mb-8">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
+              <LogIn className="w-5 h-5 text-white" />
+            </div>
+            <div>
+              <h2 className="text-lg font-display font-semibold text-dark-900 dark:text-white">
+                Login com Google 🚀
+              </h2>
+              <p className="text-sm text-dark-500 dark:text-dark-400">
+                Seus clientes podem entrar com a conta Google para agendar mais rápido.
+              </p>
+            </div>
+          </div>
+
+          <div className={`p-4 rounded-xl border mb-4 ${
+            config?.supabaseConfigured
+              ? "bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/30"
+              : "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800/30"
+          }`}>
+            <div className="flex items-center gap-3">
+              <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${
+                config?.supabaseConfigured
+                  ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400"
+                  : "bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400"
+              }`}>
+                <LogIn className="w-5 h-5" />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-semibold text-dark-900 dark:text-white text-sm">
+                  Supabase Auth (Google OAuth)
+                </h3>
+                <p className="text-xs text-dark-500 dark:text-dark-400">
+                  {config?.supabaseConfigured
+                    ? isSupabaseAvailable()
+                      ? "Supabase conectado ✓ — falta habilitar o provedor Google"
+                      : "Supabase conectado ✓"
+                    : "Não configurado — adicione as variáveis do Supabase"}
+                </p>
+              </div>
+              {config?.supabaseConfigured ? (
+                <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />
+              ) : (
+                <XCircle className="w-5 h-5 text-amber-500 shrink-0" />
+              )}
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-dark-50 dark:bg-dark-800/50 border border-dark-100 dark:border-dark-700">
+            <h4 className="text-sm font-semibold text-dark-900 dark:text-white mb-2">
+              Como habilitar (3 passos, no painel do Supabase)
+            </h4>
+            <ol className="space-y-1 text-xs text-dark-500 dark:text-dark-400 list-decimal list-inside">
+              <li>
+                Em <strong>Google Cloud Console</strong> → APIs &amp; Services → Credentials →
+                crie um <strong>OAuth Client ID</strong> (tipo Web) e anote o Client ID + Secret
+              </li>
+              <li>
+                No Supabase: <strong>Authentication → Providers → Google</strong> → ative e cole
+                o Client ID + Secret
+              </li>
+              <li>
+                Em <strong>URL Configuration</strong>: adicione o domínio do site
+                (ex: <code className="px-1 py-0.5 bg-dark-100 dark:bg-dark-700 rounded">https://barberking-wheat.vercel.app</code>)
+                e a URL de callback:
+                <code className="block mt-1 px-2 py-1 bg-dark-100 dark:bg-dark-700 rounded break-all">
+                  https://mafdbllaggkebtkpwvtp.supabase.co/auth/v1/callback
+                </code>
+              </li>
+            </ol>
+            <div className="mt-3 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-barber-500 shrink-0 mt-0.5" />
+              <p className="text-xs text-dark-500 dark:text-dark-400">
+                Depois de ativar, o botão <strong>"Entrar com Google"</strong> aparece no menu do site
+                e preenche automaticamente nome e email do cliente no agendamento.
+              </p>
+            </div>
           </div>
         </div>
 
