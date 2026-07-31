@@ -4,6 +4,7 @@ import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PwaRegister from "@/components/PwaRegister";
+import InstallBanner from "@/components/InstallBanner";
 
 // Fontes self-hosted via next/font (mais rápido: sem request externo bloqueante)
 const playfair = Playfair_Display({
@@ -64,6 +65,7 @@ export default function RootLayout({
         <main className="flex-1">{children}</main>
         <Footer />
         <PwaRegister />
+        <InstallBanner />
       </body>
     </html>
   );
