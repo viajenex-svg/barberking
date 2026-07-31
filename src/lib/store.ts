@@ -1,43 +1,15 @@
 "use client";
 
 import type { Barber, Service, Appointment, TimeSlot } from "@/types";
-import { supabase } from "./supabase";
+import { supabase, isSupabaseAvailable } from "./supabase";
 
 // ==================== DADOS FIXOS (fallback) ====================
 
 export const barbers: Barber[] = [
-  {
-    id: "b1",
-    name: "Ricardo Silva",
-    photo: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop&crop=face",
-    bio: "Mestre barbeiro com 15 anos de experiência, especializado em cortes clássicos e degradê.",
-    specialties: ["Degradê", "Barba Tradicional", "Corte Clássico"],
-    rating: 4.9,
-  },
-  {
-    id: "b2",
-    name: "Thiago Santos",
-    photo: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop&crop=face",
-    bio: "Especialista em cortes modernos e estilização de barba. Referência em degradê americano.",
-    specialties: ["Degradê Americano", "Corte Moderno", "Barba Desenhada"],
-    rating: 4.8,
-  },
-  {
-    id: "b3",
-    name: "Lucas Oliveira",
-    photo: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&h=200&fit=crop&crop=face",
-    bio: "Barbeiro jovem com técnicas inovadoras. Expert em cortes undercut e pompadour.",
-    specialties: ["Undercut", "Pompadour", "Hidratação Capilar"],
-    rating: 4.7,
-  },
-  {
-    id: "b4",
-    name: "Felipe Costa",
-    photo: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop&crop=face",
-    bio: "Especialista em barboterapia e cortes infantis. Atendimento paciente e dedicado.",
-    specialties: ["Barboterapia", "Corte Infantil", "Hot Towel Shave"],
-    rating: 4.9,
-  },
+  { id: "b1", name: "Ricardo Silva", photo: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop&crop=face", bio: "Mestre barbeiro com 15 anos de experiência, especializado em cortes clássicos e degradê.", specialties: ["Degradê", "Barba Tradicional", "Corte Clássico"], rating: 4.9 },
+  { id: "b2", name: "Thiago Santos", photo: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop&crop=face", bio: "Especialista em cortes modernos e estilização de barba. Referência em degradê americano.", specialties: ["Degradê Americano", "Corte Moderno", "Barba Desenhada"], rating: 4.8 },
+  { id: "b3", name: "Lucas Oliveira", photo: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&h=200&fit=crop&crop=face", bio: "Barbeiro jovem com técnicas inovadoras. Expert em cortes undercut e pompadour.", specialties: ["Undercut", "Pompadour", "Hidratação Capilar"], rating: 4.7 },
+  { id: "b4", name: "Felipe Costa", photo: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop&crop=face", bio: "Especialista em barboterapia e cortes infantis. Atendimento paciente e dedicado.", specialties: ["Barboterapia", "Corte Infantil", "Hot Towel Shave"], rating: 4.9 },
 ];
 
 export const services: Service[] = [
@@ -75,160 +47,166 @@ function setStoredLocal(appointments: Appointment[]) {
 // ==================== APPOINTMENTS (Supabase + fallback) ====================
 
 export async function getAppointments(): Promise<Appointment[]> {
-  try {
-    const { data, error } = await supabase
-      .from("appointments")
-      .select("*")
-      .order("created_at", { ascending: false });
+  if (isSupabaseAvailable() && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("appointments")
+        .select("*")
+        .order("created_at", { ascending: false });
 
-    if (error) throw error;
-
-    return (data || []).map((a: any) => ({
-      id: a.id,
-      barberId: a.barber_id,
-      barberName: a.barber_name,
-      serviceId: a.service_id,
-      serviceName: a.service_name,
-      servicePrice: Number(a.service_price),
-      serviceDuration: a.service_duration,
-      clientName: a.client_name,
-      clientPhone: a.client_phone,
-      clientEmail: a.client_email || "",
-      date: a.date,
-      time: a.time,
-      status: a.status,
-      notes: a.notes || "",
-      createdAt: a.created_at,
-    }));
-  } catch {
-    // Fallback to localStorage
-    return getStoredLocal();
+      if (!error && data) {
+        return data.map((a: any) => ({
+          id: a.id,
+          barberId: a.barber_id,
+          barberName: a.barber_name,
+          serviceId: a.service_id,
+          serviceName: a.service_name,
+          servicePrice: Number(a.service_price),
+          serviceDuration: a.service_duration,
+          clientName: a.client_name,
+          clientPhone: a.client_phone,
+          clientEmail: a.client_email || "",
+          date: a.date,
+          time: a.time,
+          status: a.status,
+          notes: a.notes || "",
+          createdAt: a.created_at,
+        }));
+      }
+    } catch {
+      // Fall through to localStorage
+    }
   }
+  return getStoredLocal();
 }
 
 export async function createAppointment(
   appointment: Omit<Appointment, "id" | "createdAt">
 ): Promise<Appointment | null> {
-  try {
-    const { data, error } = await supabase
-      .from("appointments")
-      .insert({
-        barber_id: appointment.barberId,
-        barber_name: appointment.barberName,
-        service_id: appointment.serviceId,
-        service_name: appointment.serviceName,
-        service_price: appointment.servicePrice,
-        service_duration: appointment.serviceDuration,
-        client_name: appointment.clientName,
-        client_phone: appointment.clientPhone,
-        client_email: appointment.clientEmail,
-        date: appointment.date,
-        time: appointment.time,
-        status: appointment.status || "confirmed",
-        notes: appointment.notes || "",
-      })
-      .select()
-      .single();
+  if (isSupabaseAvailable() && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("appointments")
+        .insert({
+          barber_id: appointment.barberId,
+          barber_name: appointment.barberName,
+          service_id: appointment.serviceId,
+          service_name: appointment.serviceName,
+          service_price: appointment.servicePrice,
+          service_duration: appointment.serviceDuration,
+          client_name: appointment.clientName,
+          client_phone: appointment.clientPhone,
+          client_email: appointment.clientEmail,
+          date: appointment.date,
+          time: appointment.time,
+          status: appointment.status || "confirmed",
+          notes: appointment.notes || "",
+        })
+        .select()
+        .single();
 
-    if (error) throw error;
-
-    if (!data) return null;
-
-    return {
-      id: data.id,
-      barberId: data.barber_id,
-      barberName: data.barber_name,
-      serviceId: data.service_id,
-      serviceName: data.service_name,
-      servicePrice: Number(data.service_price),
-      serviceDuration: data.service_duration,
-      clientName: data.client_name,
-      clientPhone: data.client_phone,
-      clientEmail: data.client_email || "",
-      date: data.date,
-      time: data.time,
-      status: data.status,
-      notes: data.notes || "",
-      createdAt: data.created_at,
-    };
-  } catch {
-    // Fallback to localStorage
-    const localAppts = getStoredLocal();
-    const newAppointment: Appointment = {
-      ...appointment,
-      id: `apt_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      createdAt: new Date().toISOString(),
-      status: "confirmed",
-    };
-    localAppts.push(newAppointment);
-    setStoredLocal(localAppts);
-    return newAppointment;
+      if (!error && data) {
+        return {
+          id: data.id,
+          barberId: data.barber_id,
+          barberName: data.barber_name,
+          serviceId: data.service_id,
+          serviceName: data.service_name,
+          servicePrice: Number(data.service_price),
+          serviceDuration: data.service_duration,
+          clientName: data.client_name,
+          clientPhone: data.client_phone,
+          clientEmail: data.client_email || "",
+          date: data.date,
+          time: data.time,
+          status: data.status,
+          notes: data.notes || "",
+          createdAt: data.created_at,
+        };
+      }
+    } catch {
+      // Fall through to localStorage
+    }
   }
+
+  // Fallback to localStorage
+  const localAppts = getStoredLocal();
+  const newAppointment: Appointment = {
+    ...appointment,
+    id: `apt_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+    createdAt: new Date().toISOString(),
+    status: "confirmed",
+  };
+  localAppts.push(newAppointment);
+  setStoredLocal(localAppts);
+  return newAppointment;
 }
 
 export async function updateAppointmentStatus(
   id: string,
   status: Appointment["status"]
 ): Promise<Appointment | null> {
-  try {
-    const { data, error } = await supabase
-      .from("appointments")
-      .update({ status })
-      .eq("id", id)
-      .select()
-      .single();
+  if (isSupabaseAvailable() && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("appointments")
+        .update({ status })
+        .eq("id", id)
+        .select()
+        .single();
 
-    if (error) throw error;
-    if (!data) return null;
-
-    return {
-      id: data.id,
-      barberId: data.barber_id,
-      barberName: data.barber_name,
-      serviceId: data.service_id,
-      serviceName: data.service_name,
-      servicePrice: Number(data.service_price),
-      serviceDuration: data.service_duration,
-      clientName: data.client_name,
-      clientPhone: data.client_phone,
-      clientEmail: data.client_email || "",
-      date: data.date,
-      time: data.time,
-      status: data.status,
-      notes: data.notes || "",
-      createdAt: data.created_at,
-    };
-  } catch {
-    // Fallback to localStorage
-    const localAppts = getStoredLocal();
-    const index = localAppts.findIndex((a) => a.id === id);
-    if (index === -1) return null;
-    localAppts[index].status = status;
-    setStoredLocal(localAppts);
-    return localAppts[index];
+      if (!error && data) {
+        return {
+          id: data.id,
+          barberId: data.barber_id,
+          barberName: data.barber_name,
+          serviceId: data.service_id,
+          serviceName: data.service_name,
+          servicePrice: Number(data.service_price),
+          serviceDuration: data.service_duration,
+          clientName: data.client_name,
+          clientPhone: data.client_phone,
+          clientEmail: data.client_email || "",
+          date: data.date,
+          time: data.time,
+          status: data.status,
+          notes: data.notes || "",
+          createdAt: data.created_at,
+        };
+      }
+    } catch {
+      // Fall through to localStorage
+    }
   }
+
+  // Fallback to localStorage
+  const localAppts = getStoredLocal();
+  const index = localAppts.findIndex((a) => a.id === id);
+  if (index === -1) return null;
+  localAppts[index].status = status;
+  setStoredLocal(localAppts);
+  return localAppts[index];
 }
 
 export async function deleteAppointment(id: string): Promise<boolean> {
-  try {
-    const { error } = await supabase
-      .from("appointments")
-      .delete()
-      .eq("id", id);
-
-    if (error) throw error;
-    return true;
-  } catch {
-    // Fallback to localStorage
-    const localAppts = getStoredLocal();
-    const filtered = localAppts.filter((a) => a.id !== id);
-    if (filtered.length === localAppts.length) return false;
-    setStoredLocal(filtered);
-    return true;
+  if (isSupabaseAvailable() && supabase) {
+    try {
+      const { error } = await supabase.from("appointments").delete().eq("id", id);
+      if (!error) return true;
+    } catch {
+      // Fall through to localStorage
+    }
   }
+
+  // Fallback to localStorage
+  const localAppts = getStoredLocal();
+  const filtered = localAppts.filter((a) => a.id !== id);
+  if (filtered.length === localAppts.length) return false;
+  setStoredLocal(filtered);
+  return true;
 }
 
-// ==================== GERADOR DE HORÁRIOS (Supabase-aware) ====================
+// ==================== GERADOR DE HORÁRIOS ====================
 
 const OPENING_TIME = 8;
 const CLOSING_TIME = 19;
@@ -243,42 +221,48 @@ export async function generateTimeSlots(
 
   // Try to get appointments from Supabase
   let appointments: Appointment[] = [];
-  try {
-    const { data } = await supabase
-      .from("appointments")
-      .select("*")
-      .eq("date", date)
-      .eq("barber_id", barberId)
-      .in("status", ["confirmed"]);
-    appointments = (data || []).map((a: any) => ({
-      id: a.id,
-      barberId: a.barber_id,
-      barberName: a.barber_name,
-      serviceId: a.service_id,
-      serviceName: a.service_name,
-      servicePrice: Number(a.service_price),
-      serviceDuration: a.service_duration,
-      clientName: a.client_name,
-      clientPhone: a.client_phone,
-      clientEmail: a.client_email || "",
-      date: a.date,
-      time: a.time,
-      status: a.status,
-      notes: a.notes || "",
-      createdAt: a.created_at,
-    }));
-  } catch {
-    // Fallback to localStorage
+  if (isSupabaseAvailable() && supabase) {
+    try {
+      const { data } = await supabase
+        .from("appointments")
+        .select("*")
+        .eq("date", date)
+        .eq("barber_id", barberId)
+        .in("status", ["confirmed"]);
+
+      if (data) {
+        appointments = data.map((a: any) => ({
+          id: a.id,
+          barberId: a.barber_id,
+          barberName: a.barber_name,
+          serviceId: a.service_id,
+          serviceName: a.service_name,
+          servicePrice: Number(a.service_price),
+          serviceDuration: a.service_duration,
+          clientName: a.client_name,
+          clientPhone: a.client_phone,
+          clientEmail: a.client_email || "",
+          date: a.date,
+          time: a.time,
+          status: a.status,
+          notes: a.notes || "",
+          createdAt: a.created_at,
+        }));
+      }
+    } catch {
+      // Fall through
+    }
+  }
+
+  if (appointments.length === 0) {
     appointments = getStoredLocal().filter(
       (a) => a.date === date && a.barberId === barberId && a.status === "confirmed"
     );
   }
 
-  // Check if it's Sunday (0) - closed
   const dayOfWeek = new Date(date).getDay();
   if (dayOfWeek === 0) return [];
 
-  // Saturday (6) - reduced hours
   const closeHour = dayOfWeek === 6 ? 17 : CLOSING_TIME;
 
   for (let hour = OPENING_TIME; hour < closeHour; hour++) {
@@ -286,24 +270,18 @@ export async function generateTimeSlots(
       const time = `${String(hour).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
       const timeMinutes = hour * 60 + min;
 
-      // Check if slot is in the past (today only)
       const now = new Date();
       const slotDate = new Date(`${date}T${time}:00`);
-      if (
-        slotDate.toDateString() === now.toDateString() &&
-        slotDate <= now
-      ) {
+      if (slotDate.toDateString() === now.toDateString() && slotDate <= now) {
         slots.push({ time, available: false });
         continue;
       }
 
-      // Check if closing time allows this slot + duration
       if (timeMinutes + duration > closeHour * 60) {
         slots.push({ time, available: false });
         continue;
       }
 
-      // Check if slot conflicts with existing appointments
       const slotStart = timeMinutes;
       const slotEnd = slotStart + duration;
       const isAvailable = !appointments.some((apt) => {
@@ -323,52 +301,7 @@ export async function generateTimeSlots(
 // ==================== SAMPLE APPOINTMENTS ====================
 
 export const sampleAppointments: Appointment[] = [
-  {
-    id: "apt_sample_1",
-    barberId: "b1",
-    barberName: "Ricardo Silva",
-    serviceId: "s1",
-    serviceName: "Corte Degradê",
-    servicePrice: 55,
-    serviceDuration: 40,
-    clientName: "Carlos Almeida",
-    clientPhone: "(11) 99999-8888",
-    clientEmail: "carlos@email.com",
-    date: new Date(Date.now() + 86400000).toISOString().split("T")[0],
-    time: "09:00",
-    status: "confirmed",
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "apt_sample_2",
-    barberId: "b2",
-    barberName: "Thiago Santos",
-    serviceId: "s5",
-    serviceName: "Corte + Barba",
-    servicePrice: 75,
-    serviceDuration: 60,
-    clientName: "Pedro Mendes",
-    clientPhone: "(11) 97777-6666",
-    clientEmail: "pedro@email.com",
-    date: new Date(Date.now() + 86400000).toISOString().split("T")[0],
-    time: "10:00",
-    status: "confirmed",
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: "apt_sample_3",
-    barberId: "b3",
-    barberName: "Lucas Oliveira",
-    serviceId: "s2",
-    serviceName: "Corte Tradicional",
-    servicePrice: 45,
-    serviceDuration: 30,
-    clientName: "Marcos Paulo",
-    clientPhone: "(11) 95555-4444",
-    clientEmail: "marcos@email.com",
-    date: new Date(Date.now() + 86400000 * 2).toISOString().split("T")[0],
-    time: "14:00",
-    status: "confirmed",
-    createdAt: new Date().toISOString(),
-  },
+  { id: "apt_sample_1", barberId: "b1", barberName: "Ricardo Silva", serviceId: "s1", serviceName: "Corte Degradê", servicePrice: 55, serviceDuration: 40, clientName: "Carlos Almeida", clientPhone: "(11) 99999-8888", clientEmail: "carlos@email.com", date: new Date(Date.now() + 86400000).toISOString().split("T")[0], time: "09:00", status: "confirmed", createdAt: new Date().toISOString() },
+  { id: "apt_sample_2", barberId: "b2", barberName: "Thiago Santos", serviceId: "s5", serviceName: "Corte + Barba", servicePrice: 75, serviceDuration: 60, clientName: "Pedro Mendes", clientPhone: "(11) 97777-6666", clientEmail: "pedro@email.com", date: new Date(Date.now() + 86400000).toISOString().split("T")[0], time: "10:00", status: "confirmed", createdAt: new Date().toISOString() },
+  { id: "apt_sample_3", barberId: "b3", barberName: "Lucas Oliveira", serviceId: "s2", serviceName: "Corte Tradicional", servicePrice: 45, serviceDuration: 30, clientName: "Marcos Paulo", clientPhone: "(11) 95555-4444", clientEmail: "marcos@email.com", date: new Date(Date.now() + 86400000 * 2).toISOString().split("T")[0], time: "14:00", status: "confirmed", createdAt: new Date().toISOString() },
 ];

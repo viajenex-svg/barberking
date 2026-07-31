@@ -1,5 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+const isAvailable = !!(supabaseUrl && supabaseAnonKey);
+
+const supabase = isAvailable
+  ? createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+  : null;
 
 function formatAppointment(a: any) {
   return {
@@ -22,6 +32,13 @@ function formatAppointment(a: any) {
 }
 
 export async function GET(request: NextRequest) {
+  if (!supabase) {
+    return NextResponse.json(
+      { success: false, error: "Supabase não configurado. Configure NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY." },
+      { status: 500 }
+    );
+  }
+
   try {
     const { searchParams } = new URL(request.url);
     const date = searchParams.get("date");
@@ -32,15 +49,10 @@ export async function GET(request: NextRequest) {
       .select("*")
       .order("created_at", { ascending: false });
 
-    if (date) {
-      query = query.eq("date", date);
-    }
-    if (status) {
-      query = query.eq("status", status);
-    }
+    if (date) query = query.eq("date", date);
+    if (status) query = query.eq("status", status);
 
     const { data, error } = await query;
-
     if (error) throw error;
 
     return NextResponse.json({
@@ -56,28 +68,19 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!supabase) {
+    return NextResponse.json(
+      { success: false, error: "Supabase não configurado. Configure NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY." },
+      { status: 500 }
+    );
+  }
+
   try {
     const body = await request.json();
-    const {
-      barberId,
-      barberName,
-      serviceId,
-      serviceName,
-      servicePrice,
-      serviceDuration,
-      clientName,
-      clientPhone,
-      clientEmail,
-      date,
-      time,
-      notes,
-    } = body;
+    const { barberId, barberName, serviceId, serviceName, servicePrice, serviceDuration, clientName, clientPhone, clientEmail, date, time, notes } = body;
 
     if (!barberId || !serviceId || !clientName || !clientPhone || !date || !time) {
-      return NextResponse.json(
-        { success: false, error: "Campos obrigatórios faltando" },
-        { status: 400 }
-      );
+      return NextResponse.json({ success: false, error: "Campos obrigatórios faltando" }, { status: 400 });
     }
 
     const { data, error } = await supabase
@@ -101,29 +104,26 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) throw error;
-
-    return NextResponse.json(
-      { success: true, data: formatAppointment(data) },
-      { status: 201 }
-    );
+    return NextResponse.json({ success: true, data: formatAppointment(data) }, { status: 201 });
   } catch (error: any) {
-    return NextResponse.json(
-      { success: false, error: error.message },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
 
 export async function PATCH(request: NextRequest) {
+  if (!supabase) {
+    return NextResponse.json(
+      { success: false, error: "Supabase não configurado." },
+      { status: 500 }
+    );
+  }
+
   try {
     const body = await request.json();
     const { id, status } = body;
 
     if (!id || !status) {
-      return NextResponse.json(
-        { success: false, error: "id and status required" },
-        { status: 400 }
-      );
+      return NextResponse.json({ success: false, error: "id and status required" }, { status: 400 });
     }
 
     const { data, error } = await supabase
@@ -134,47 +134,39 @@ export async function PATCH(request: NextRequest) {
       .single();
 
     if (error || !data) {
-      return NextResponse.json(
-        { success: false, error: "Agendamento não encontrado" },
-        { status: 404 }
-      );
+      return NextResponse.json({ success: false, error: "Agendamento não encontrado" }, { status: 404 });
     }
 
     return NextResponse.json({ success: true, data: formatAppointment(data) });
   } catch (error: any) {
-    return NextResponse.json(
-      { success: false, error: error.message },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
 
 export async function DELETE(request: NextRequest) {
+  if (!supabase) {
+    return NextResponse.json(
+      { success: false, error: "Supabase não configurado." },
+      { status: 500 }
+    );
+  }
+
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
 
     if (!id) {
-      return NextResponse.json(
-        { success: false, error: "id required" },
-        { status: 400 }
-      );
+      return NextResponse.json({ success: false, error: "id required" }, { status: 400 });
     }
 
     const { error } = await supabase.from("appointments").delete().eq("id", id);
 
     if (error) {
-      return NextResponse.json(
-        { success: false, error: "Agendamento não encontrado" },
-        { status: 404 }
-      );
+      return NextResponse.json({ success: false, error: "Agendamento não encontrado" }, { status: 404 });
     }
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
-    return NextResponse.json(
-      { success: false, error: error.message },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
 }
