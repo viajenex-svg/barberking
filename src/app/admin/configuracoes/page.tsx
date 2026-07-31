@@ -118,6 +118,10 @@ export default function ConfiguracoesPage() {
           <p className="text-dark-500 dark:text-dark-400 mt-1">
             Gerencie as notificações da barbearia — Email e Telegram (grátis e ilimitado).
           </p>
+          <p className="text-xs text-dark-400 dark:text-dark-500 mt-2">
+            💡 As mensagens do Telegram chegam no chat da barbearia (TELEGRAM_CHAT_ID).
+            O cliente recebe a confirmação e o lembrete por email.
+          </p>
         </div>
 
         {/* Status das Notificações */}

@@ -123,7 +123,7 @@ function buildConfirmationEmailHtml(apt: Appointment): string {
                   <td>
                     <p style="font-size:13px;color:#92400e;margin:0">
                       🔔 Enviaremos um lembrete 24h antes do seu horário. 
-                      Caso precise cancelar ou reagendar, responda este email.
+                      Caso precise cancelar ou reagendar, entre em contato pelo email ou Telegram da barbearia.
                     </p>
                   </td>
                 </tr>

@@ -82,10 +82,7 @@ export default function AgendamentoPage() {
       case "date": return !!selectedDate;
       case "time": return !!selectedTime;
       case "info":
-        return (
-          clientName.trim().length >= 3 &&
-          (clientEmail.includes("@") || clientTelegram.trim().length >= 3)
-        );
+        return clientName.trim().length >= 3 && clientEmail.includes("@");
       default: return false;
     }
   };
@@ -424,7 +421,22 @@ export default function AgendamentoPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-dark-700 dark:text-dark-300 mb-1.5">
-                      Telegram
+                      Email *
+                    </label>
+                    <input
+                      type="email"
+                      placeholder="seu@email.com"
+                      value={clientEmail}
+                      onChange={(e) => setClientEmail(e.target.value)}
+                      className="input-field"
+                    />
+                    <p className="text-xs text-dark-400 dark:text-dark-500 mt-1">
+                      Enviaremos a confirmação e o lembrete para este email.
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-dark-700 dark:text-dark-300 mb-1.5">
+                      Telegram <span className="text-dark-400 dark:text-dark-500 font-normal">(opcional)</span>
                     </label>
                     <input
                       type="text"
@@ -434,20 +446,8 @@ export default function AgendamentoPage() {
                       className="input-field"
                     />
                     <p className="text-xs text-dark-400 dark:text-dark-500 mt-1">
-                      Você pode receber a confirmação e o lembrete pelo Telegram.
+                      Informe seu usuário do Telegram para contato pela barbearia.
                     </p>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-dark-700 dark:text-dark-300 mb-1.5">
-                      Email
-                    </label>
-                    <input
-                      type="email"
-                      placeholder="seu@email.com"
-                      value={clientEmail}
-                      onChange={(e) => setClientEmail(e.target.value)}
-                      className="input-field"
-                    />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-dark-700 dark:text-dark-300 mb-1.5">
